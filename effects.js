@@ -98,31 +98,70 @@ export function explosions(root,flare){
  return {explode,update}
 }
 
-// A single pooled draw call for all rear tire sparks, including nearby rivals.
+// Pooled draw calls for rear tire sparks, fire embers and fiery drift steam.
+function fireCloudTexture(){
+ const size=64,data=new Uint8Array(size*size*4)
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const u=(x-size/2)/(size/2),v=(y-size/2)/(size/2),r=Math.hypot(u,v)
+  const wisp=.72+.28*Math.sin(x*.31+Math.cos(y*.27)*2.2)*Math.cos(y*.29-Math.sin(x*.22)*1.8)
+  const a=Math.max(0,1-r*r)*Math.max(0,1-r)*wisp
+  const k=(y*size+x)*4
+  data[k]=data[k+1]=data[k+2]=255;data[k+3]=Math.round(Math.min(1,a*1.15)*255)
+ }
+ const tex=new T.DataTexture(data,size,size,T.RGBAFormat)
+ tex.needsUpdate=true
+ return tex
+}
 export function tireSparks(root){
- const count=192,life=new Float32Array(count),v=new Float32Array(count*3)
+ const count=288,life=new Float32Array(count),kind=new Uint8Array(count),v=new Float32Array(count*3)
  const pos=new Float32Array(count*6),color=new Float32Array(count*6)
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage))
  geo.setAttribute('color',new T.BufferAttribute(color,3).setUsage(T.DynamicDrawUsage))
  const lines=new T.LineSegments(geo,new T.LineBasicMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false}))
  lines.frustumCulled=false;root.add(lines)
- let cursor=0
+ const cloudTex=fireCloudTexture(),plumeGroup=new T.Group(),plumeCount=64
+ root.add(plumeGroup)
+ const plumes=Array.from({length:plumeCount},(_,i)=>{
+  const fire=i%2===0
+  const s=new T.Sprite(new T.SpriteMaterial({map:cloudTex,transparent:true,depthWrite:false,blending:fire?T.AdditiveBlending:T.NormalBlending}))
+  s.visible=false;plumeGroup.add(s)
+  return {s,fire,life:0,max:1,vx:0,vy:0,vz:0,spin:0,size:.6,hot:0}
+ })
+ let cursor=0,plumeCursor=0
  function emit(p,b,dx,dz,height,dt,quality){
   if(b.dead||p.air>.025||b.v<5)return
-  const stress=Math.min(1,p.pressure*.92+Math.abs(b.slip)*6+Math.abs(p.roll)*1.5+p.compression+(b.boost?.24:0))
+  const driftMag=b.drift?1:b.driftBoost>0?.85:Math.min(1,Math.max(0,(Math.abs(b.slip)-.11)*4))
+  const stress=Math.min(1.4,p.pressure*.92+Math.abs(b.slip)*6+Math.abs(p.roll)*1.5+p.compression+(b.boost?.24:0)+driftMag*.65)
   if(stress<.12)return
-  let n=Math.min(12,Math.floor(quality*dt*198*stress+Math.random()))
+  const fiery=!!(b.drift||b.driftBoost>0||Math.abs(b.slip)>.13)
+  const charged=b.driftCharge>.75||b.driftBoost>0
+  const driftSign=b.drift||Math.sign(b.slip)||1
+  let n=Math.min(fiery?20:12,Math.floor(quality*dt*(fiery?290:198)*stress+Math.random()))
   const x=p.x-dx,z=p.z-dz,y=height(x,z)+.052
   while(n--){
    const i=cursor++%count,k=i*6,j=i*3
-   const side=(Math.random()>.5?1:-1)*(2+Math.random()*6)
-   const drag=1+Math.random()*4-b.v*.36
-   const spread=Math.sign(side)*(.19+Math.random()*.14)
-   life[i]=.12+Math.random()*.21+dt
+   const side=fiery?-driftSign*(2.5+Math.random()*7.5)+(Math.random()-.5)*2.4:(Math.random()>.5?1:-1)*(2+Math.random()*6)
+   const drag=(fiery?2.2:1)+Math.random()*4.5-b.v*(fiery?.24:.36)
+   const spread=fiery?-driftSign*(.18+Math.random()*.22):Math.sign(side)*(.19+Math.random()*.14)
+   life[i]=(fiery?.22:.12)+Math.random()*(fiery?.28:.21)+dt
+   kind[i]=charged?2:fiery?1:0
    pos[k]=x-dz*spread-dx*.16;pos[k+1]=y;pos[k+2]=z+dx*spread-dz*.16
    pos[k+3]=pos[k];pos[k+4]=pos[k+1];pos[k+5]=pos[k+2]
-   v[j]=-dx*drag-dz*side;v[j+1]=.8+Math.random()*3.4;v[j+2]=-dz*drag+dx*side
+   v[j]=-dx*drag-dz*side;v[j+1]=(fiery?1.5:.8)+Math.random()*(fiery?5.2:3.4);v[j+2]=-dz*drag+dx*side
+  }
+  if(fiery){
+   let m=Math.min(4,Math.floor(quality*dt*72*(.5+driftMag)+Math.random()))
+   while(m--){
+    const pl=plumes[plumeCursor++%plumeCount]
+    const side=-driftSign*(1.2+Math.random()*3.4)+(Math.random()-.5)*1.4
+    const back=b.v*.16+Math.random()*2.5
+    pl.life=pl.max=(pl.fire?.34:.54)+Math.random()*.2
+    pl.s.position.set(x-dz*driftSign*-.22-dx*.3,y+.22,z+dx*driftSign*-.22-dz*.3)
+    pl.vx=-dx*back-dz*side;pl.vy=(pl.fire?2.4:1.9)+Math.random()*2.6;pl.vz=-dz*back+dx*side
+    pl.spin=(Math.random()-.5)*4;pl.size=(pl.fire?.65:.85)+Math.random()*.45
+    pl.hot=charged?1:0;pl.s.material.rotation=Math.random()*Math.PI*2;pl.s.visible=true
+   }
   }
  }
  function update(dt){
@@ -133,17 +172,48 @@ export function tireSparks(root){
    if((life[i]-=dt)<=0){color.fill(0,k,k+6);continue}
    active++
    const age=pos[k]===pos[k+3]&&pos[k+2]===pos[k+5]?Math.random()*.055:dt
-   v[j+1]-=19*age
+   const fk=kind[i]
+   v[j+1]-=(fk?8.5:19)*age
    for(let a=0;a<3;a++){
     pos[k+a]+=v[j+a]*age
-    pos[k+3+a]=pos[k+a]-v[j+a]*.026
+    pos[k+3+a]=pos[k+a]-v[j+a]*(fk?.042:.026)
    }
-   const glow=Math.min(1,life[i]*8)
-   color[k]=glow;color[k+1]=glow*.65;color[k+2]=glow*.14
-   color[k+3]=glow*.6;color[k+4]=glow*.11
+   const glow=Math.min(1,life[i]*(fk?4.5:8))
+   if(fk===2){
+    color[k]=glow;color[k+1]=glow*.78;color[k+2]=glow*(glow>.6?.95:.22)
+    color[k+3]=glow*.85;color[k+4]=glow*.34;color[k+5]=glow*.05
+   }else if(fk===1){
+    color[k]=glow;color[k+1]=glow*(.18+.65*glow);color[k+2]=glow*(glow>.75?.35:.03)
+    color[k+3]=glow*.85;color[k+4]=glow*.14;color[k+5]=0
+   }else{
+    color[k]=glow;color[k+1]=glow*.65;color[k+2]=glow*.14
+    color[k+3]=glow*.6;color[k+4]=glow*.11;color[k+5]=0
+   }
   }
   lines.visible=!!active
   geo.attributes.position.needsUpdate=geo.attributes.color.needsUpdate=true
+  let pActive=0
+  for(const pl of plumes){
+   if(pl.life<=0)continue
+   if((pl.life-=dt)<=0){pl.s.visible=false;continue}
+   pActive++
+   const t=1-pl.life/pl.max
+   pl.s.position.x+=pl.vx*dt;pl.s.position.y+=pl.vy*dt;pl.s.position.z+=pl.vz*dt
+   pl.vx*=Math.exp(-dt*2.8);pl.vz*=Math.exp(-dt*2.8);pl.vy+=dt*1.4
+   pl.s.material.rotation+=pl.spin*dt
+   pl.s.scale.setScalar(pl.size*(1+t*(pl.fire?2.1:3.0)))
+   if(pl.fire){
+    const cool=Math.max(0,1-t)
+    if(pl.hot)pl.s.material.color.setRGB(1,.45+.5*cool,.18+.72*cool*cool)
+    else pl.s.material.color.setRGB(1,.18+.72*cool,.04+.45*cool*cool)
+    pl.s.material.opacity=Math.min(1,t*8)*cool*.72
+   }else{
+    const ember=Math.exp(-t*3.2)
+    pl.s.material.color.setRGB(.14+.85*ember,.11+.34*ember,.13+.05*ember)
+    pl.s.material.opacity=Math.min(1,t*6)*Math.max(0,1-t)*.56
+   }
+  }
+  plumeGroup.visible=!!pActive
  }
  return {emit,update}
 }

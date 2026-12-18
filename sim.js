@@ -13,7 +13,7 @@ export const edge=450,step=1/60
   a+=.13
   if(i%22===21)r=195+(i%5)*32
   }
-  return {map,compression:0,grade:0,zone:0,empty:false,brake:0,hard:false,pressure:0,roll:0,rollRate:0,pitch:0,yaw:0,slip:0,reason:'',out:false,elimOrder:0,keys:0,think:0,id,x:-Math.sin(a)*r,z:Math.cos(a)*r,a:a+.13,v:32,turn:0,energy:1,boost:false,air:0,vy:0,cool:0,shield:2,dead:0,score,deaths,trail:[]}
+  return {map,compression:0,grade:0,zone:0,empty:false,brake:0,hard:false,pressure:0,roll:0,rollRate:0,pitch:0,yaw:0,slip:0,drift:0,driftDir:0,driftCharge:0,driftBoost:0,reason:'',out:false,elimOrder:0,keys:0,think:0,id,x:-Math.sin(a)*r,z:Math.cos(a)*r,a:a+.13,v:32,turn:0,energy:1,boost:false,air:0,vy:0,cool:0,shield:2,dead:0,score,deaths,trail:[]}
  }
  export function game(map=0,lives=0,options={},humans=1){
   const rules=settings(lives?{...options,mode:lives===1?'knockout':'survival'}:options,humans)
@@ -81,7 +81,8 @@ export const edge=450,step=1/60
   const boostThreshold=[.82,.5,.25,.12][lvl]*(style===1?.65:style===2?1.25:1)
   const wantBoost=(r>160||best<62)&&p.energy>boostThreshold&&!wallAhead&&(!danger||jump>0)
   const wantGas=!danger&&Math.abs(Math.sin(diff))<.42&&lvl>=(style===1?0:1)
-  return steer|jump|(wantBoost?4:0)|(wantGas?32:0)
+  const wantDrift=lvl>=2&&!danger&&steer>0&&p.v>24&&Math.abs(Math.sin(diff))>.62
+  return steer|jump|(wantBoost?4:0)|(wantGas?32:0)|(wantDrift?256:0)
  }
  export function tick(g,inputs){
   if(g.time<=0)return

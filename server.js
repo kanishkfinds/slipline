@@ -18,7 +18,7 @@ new WebSocketServer({server,maxPayload:64}).on('connection',(s,req)=>{
  s.kind=Number(params.get('bike'))&3;r.g.bikes[id].kind=s.kind
  r.clients.set(id,s);r.inputs[id]=0
  s.send(JSON.stringify({id,g:r.g}))
- s.on('message',m=>r.inputs[id]=Number(m)&255)
+ s.on('message',m=>r.inputs[id]=Number(m)&511)
  s.on('close',()=>{r.clients.delete(id);delete r.inputs[id];if(!r.clients.size)rooms.delete(key)})
 })
 let n=0,last=performance.now()

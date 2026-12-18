@@ -6,14 +6,34 @@ const gravity=17.5
 export function ride(p,k,dt){
  const hard=!!(k&128),braking=hard||!!(k&8),grounded=p.air===0
  const steer=Number(!!(k&2))-Number(!!(k&1))
- const counter=steer*p.yaw<0
- p.turn+=(steer-p.turn)*ease(!steer?7:counter?17:11,dt)
+ const driftKey=!!(k&256)
+ p.driftDir??=0;p.driftCharge??=0;p.driftBoost??=0
+ p.driftBoost=Math.max(0,p.driftBoost-dt)
+ if(driftKey&&!braking&&p.v>14){
+  if(!p.driftDir&&steer)p.driftDir=steer
+  if(p.driftDir&&grounded){
+   p.driftCharge=Math.min(1,p.driftCharge+dt*(.65+.35*(steer===p.driftDir?1:0)))
+   p.energy=clamp(p.energy+dt*.1,0,1)
+  }
+ }else{
+  if(p.driftDir&&!braking&&p.driftCharge>=.45){
+   p.driftBoost=.55+.55*p.driftCharge
+   p.energy=clamp(p.energy+.18*p.driftCharge,0,1)
+  }
+  p.driftDir=0;p.driftCharge=0
+ }
+ const drifting=!!p.driftDir&&grounded
+ p.drift=drifting?p.driftDir:0
+ const effTurn=drifting?p.driftDir*(.58+.44*(steer*p.driftDir)):steer
+ const counter=effTurn*p.yaw<0
+ p.turn+=(effTurn-p.turn)*ease(!effTurn?7:counter?17:11,dt)
  p.brake=braking?p.brake+dt:0
  p.hard=hard
  p.pressure+=((braking?1:0)-p.pressure)*ease(braking?15:22,dt)
  p.zone=Math.max(0,p.zone-dt)
- p.boost=!braking&&!!(k&4)&&p.energy>0&&!p.empty
- p.energy=clamp(p.energy+dt*(p.boost?-.34:.115),0,1)
+ const manualBoost=!braking&&!!(k&4)&&p.energy>0&&!p.empty
+ p.boost=manualBoost||p.driftBoost>0
+ p.energy=clamp(p.energy+dt*(manualBoost?-.34:.115),0,1)
  if(!p.energy)p.empty=true
  if(p.energy>.22)p.empty=false
  const v=p.v
@@ -26,9 +46,9 @@ export function ride(p,k,dt){
    }else{
      // Separate rolling drag from scrub under load. Releasing boost
      // leaves a coast phase rather than snapping back to cruise speed.
-     const cruise=p.boost?73:k&32?45:36
+     const cruise=p.boost?73:drifting?(k&32?48:41):(k&32?45:36)
      const drag=2.3+.0026*v*v
-     const scrub=Math.abs(p.yaw)*v*(.083+.29*Math.abs(p.slip))
+     const scrub=Math.abs(p.yaw)*v*(drifting?.03:.083+.29*Math.abs(p.slip))
      const drive=clamp((cruise-v)*(p.boost?3.6:2.5)+2.3+.0026*cruise*cruise,0,p.boost?83:34)
      p.v+=dt*(drive-drag-scrub)
    }
@@ -39,7 +59,7 @@ export function ride(p,k,dt){
  // A quick tap moves the rider without snapping the bike around.
  // Braking tightens a bend as weight moves forward. At boost speeds
  // preserve a wider line so a correction cannot pivot the bike in place.
- const corner=1+.17*p.pressure*clamp((p.v-10)/15,0,1)
+ const corner=drifting?1.32:1+.17*p.pressure*clamp((p.v-10)/15,0,1)
  const limit=Math.min(p.v*.32,corner*2.62/(1+(p.v/36)**1.85))
  const fullBank=Math.atan(limit*p.v/182)
  const bank=grounded?fullBank*p.turn:p.roll*.78
@@ -51,7 +71,7 @@ export function ride(p,k,dt){
  p.pitch+=(clamp(accel*.00135,-.065,.046)-p.pitch)*ease(10,dt)
  // Relax lateral tire slip more slowly under braking. In flight retain
  // the take-off direction while the chassis can still rotate slightly.
- const gripRate=grounded?(counter?21:15-6*p.pressure):0
+ const gripRate=grounded?(drifting?5.2:counter?21:15-6*p.pressure):0
  p.slip+=p.yaw*dt
  p.slip*=Math.exp(-gripRate*dt)
 

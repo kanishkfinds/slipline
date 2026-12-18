@@ -61,7 +61,7 @@ export function sound(p,slow,time,helmet=false,rival=null,heading=0){
  let t=ctx.currentTime,alive=p&&!p.dead&&time>0
  const set=(param,value,tau=.055)=>param.setTargetAtTime(value,t,tau)
  const speed=alive?p.v/73:0,rate=slow?.61:1
- const slip=alive&&!p.air?Math.min(1,Math.abs(p.slip)*5+p.pressure*.78+p.compression*.6):0
+ const slip=alive&&!p.air?Math.min(1,Math.abs(p.slip)*5+p.pressure*.78+p.compression*.6+(p.drift?.45:0)):0
  set(rev.gain,alive?(helmet?.064:.049)*(p.boost?1.22:1):0,.034)
  set(wind.level.gain,speed*speed*(helmet?.38:.28))
  set(wind.filter.frequency,(430+speed*1370)*rate)
@@ -98,7 +98,8 @@ export function sound(p,slow,time,helmet=false,rival=null,heading=0){
  if(slow&&!prev.slow)tone(920,56,1,.25)
  if(!p.dead&&prev.dead)tone(220,660,.48,.18)
  if(p.brake&&!prev.brake)tone(1500,140,.52,.24,'noise')
+ if(p.driftBoost>0&&!(prev.driftBoost>0)){tone(220,1320,.38,.28,'triangle');tone(650,4800,.42,.26,'noise')}
  if((p.pick||0)>(prev.pick||0)||p.score>prev.score)[440,660,880].forEach((n,i)=>tone(n,n,.31,.19,'sine',i*.075))
  if(time===0&&prev.time>0)[330,440,550,660].forEach((n,i)=>tone(n,n,.75,.22,'triangle',i*.14))
- prev={slip,kind:p.kind,boost:p.boost,air:p.air,slow,dead:p.dead,score:p.score,pick:p.pick,brake:p.brake,time}
+ prev={slip,kind:p.kind,boost:p.boost,driftBoost:p.driftBoost,air:p.air,slow,dead:p.dead,score:p.score,pick:p.pick,brake:p.brake,time}
 }

@@ -294,7 +294,7 @@ function display(run){
 let acc=0,wait=0
 const rig={},prior={},drawRig={}
 const rigKeys=['x','z','heading','bank','offset','lift','back','base','aim','fov']
-const poseKeys=['x','z','a','air','roll','pitch','vy','pressure','compression']
+const poseKeys=['x','z','a','air','roll','pitch','vy','pressure','compression','slip']
 function savePose(b){
  const slot=bikes[b.id]
  slot.prev??={};slot.visual??={}
@@ -450,7 +450,7 @@ function joinMatch(){
    if(Number.isInteger(data?.bike)&&(!playing||!g.time)){
     guestBike=data.bike&3
     if(!playing)startDuelRound()
-   }else if(Number.isInteger(data))room.input=data&255
+   }else if(Number.isInteger(data))room.input=data&511
   }else if(data?.g){
    g=data.g;id=1;players=[0,1];countdown=3;lobby.close();begin()
   }else if(playing&&data?.bikes){countdown=data.countdown;sync(data)}
@@ -510,7 +510,7 @@ function sync(data){
  Object.assign(p,b)
  })
 }
-const codes={KeyB:128,KeyE:64,KeyA:1,ArrowLeft:1,KeyD:2,ArrowRight:2,ShiftLeft:4,ShiftRight:4,KeyS:8,ArrowDown:8,Space:16,KeyW:32,ArrowUp:32}
+const codes={KeyB:128,KeyE:64,KeyA:1,ArrowLeft:1,KeyD:2,ArrowRight:2,ShiftLeft:4,ShiftRight:4,KeyS:8,ArrowDown:8,Space:16,KeyW:32,ArrowUp:32,KeyZ:256,KeyX:256,ControlLeft:256,ControlRight:256}
 function press(k,on){
  keys=on?keys|k:keys&~k
  if(room&&!room.host)room.send(keys)
@@ -533,7 +533,7 @@ onkeydown=e=>{
  if(codes[e.code]){e.preventDefault();if(!e.repeat)press(codes[e.code],true)}
 }
 onkeyup=e=>{if(e.code==='KeyQ')orbit.rear=false;if(codes[e.code])press(codes[e.code],false)}
-onblur=()=>{press(255,false);orbit.reset()}
+onblur=()=>{press(511,false);orbit.reset()}
 for(let b of document.querySelectorAll('[data-k]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);b.classList.add("active");press(+b.dataset.k,true)}
  b.onlostpointercapture=()=>{b.classList.remove("active");press(+b.dataset.k,false)}
@@ -570,7 +570,7 @@ function ui(p){
  $('#stats').textContent=p.score+' KOs · '+(g.lives?livesLeft+(livesLeft===1?' life':' lives'):g.mode==='elim'?'Elim '+Math.ceil(g.elim)+'s':(socket?players.length+' online':(room?'1v1 · ':'')+g.bots+' CPU'))
  $('b').textContent=Math.round(p.dead?0:p.v*3.6)
  $('#charge').style.width=p.energy*100+'%';$('#charge').style.background=p.empty?'#ff3572':bikes[id].col
- $('#jump').textContent=p.brake?'BRAKE':p.cool?'Jump '+p.cool.toFixed(1):'Jump'
+ $('#jump').textContent=p.brake?'BRAKE':p.drift?(p.driftCharge>=.45?'DRIFT FIRE!':'DRIFT'):p.driftBoost>0?'TURBO':p.cool?'Jump '+p.cool.toFixed(1):'Jump'
  const look=$('#look')
  look.hidden=!(orbit.rear||orbit.pointer!==null)||!!p.dead
  if(!look.hidden)look.textContent=orbit.rear?'REAR VIEW':'FREE LOOK'
@@ -700,7 +700,8 @@ function render(t){
  const distant=(p.x-b.x)**2+(p.z-b.z)**2>(pixelScale<.9?45:75)**2
  m.visible=!b.dead&&!distant
  far.visible=!b.dead&&distant
- jet.visible=b.boost;jet.scale.x=2.6+Math.sin(t*.05)*.3
+ jet.visible=b.boost||!!b.drift;jet.scale.x=(b.boost?2.6:1.9)+Math.sin(t*.05)*.3
+ jet.material.color.set(b.drift||b.driftBoost>0?0xff6a14:bikes[b.id].col)
  const v=blendPose(b,alpha)
  bikes[b.id].brakeLight.material.opacity=v.pressure*2.1
  if(m.userData.screenMaterial)m.userData.screenMaterial.visible=!(first&&b===p)
