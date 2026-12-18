@@ -321,7 +321,7 @@ function begin(){
  document.body.style.setProperty('--cyan',bikes[id].col)
  shake=until=previousPick=previousScore=0;lastBoard='';floorMat.uniforms.blast.value.z=0;fx.update(2)
  zoom=-1;requestedZoom=-1;tipUntil=performance.now()+2000
- $('#fppTip').innerHTML=matchMedia('(pointer:coarse)').matches?'Tap <span>+</span> to zoom in to FPP':'Scroll up or press <kbd>F</kbd> to zoom in to FPP'
+ $('#fppTip').innerHTML='<strong>ZOOM IN TO GO FPP</strong><div>'+(matchMedia('(pointer:coarse)').matches?'Tap <span>+</span> for helmet view':'Scroll up or press <kbd>F</kbd> for helmet view')+'</div>'
  $('#fppTip').hidden=false
  $('#finish').hidden=true;$('#again').disabled=false
  camera.fov=62
