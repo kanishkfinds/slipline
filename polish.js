@@ -1,6 +1,15 @@
 // Glossy trim and visors use the active skyline as an environment map.
 export function polish(material,uniforms,strength){
  material.onBeforeCompile=shader=>{
+ if(material.isMeshStandardMaterial){
+  // Object-space brushed finish, fading out before it aliases.
+  shader.vertexShader='varying vec3 panelCoord;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n panelCoord=position;')
+  shader.fragmentShader='varying vec3 panelCoord;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+   #include <roughnessmap_fragment>
+   float brush=dot(panelCoord,vec3(23.,348.,42.));
+   roughnessFactor=clamp(roughnessFactor+.048*sin(brush)*(1.-smoothstep(.4,2.,fwidth(brush))),.08,1.);
+  `)
+ }
  shader.uniforms.skyTexture=uniforms.atlas
  shader.uniforms.skyRow=uniforms.row
  shader.uniforms.spill=uniforms.spill

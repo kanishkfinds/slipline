@@ -16,6 +16,7 @@ import {world,pavement} from './worlds.js'
 import {racer,rides,distantRacer} from './model.js'
 const $=s=>document.querySelector(s),scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.08,1500)
 const renderer=raceRenderer($('#world'))
+renderer.toneMapping=T.ACESFilmicToneMapping
 const bloom=bikeBloom(renderer)
 const arena=new T.Group(),hero=new T.Group()
 scene.add(hero,arena)
@@ -725,7 +726,7 @@ function render(t){
  if(m.visible)m.userData.pose(v.roll/.8,b.boost,t,b.v*dt*(g.slow?.5:1),v.pressure,v.compression,b.turn)
  const dx=Math.sin(v.a),dz=-Math.cos(v.a)
  if(m.visible&&(p===b||(p.x-v.x)**2+(p.z-v.z)**2<30*30))
- sparks.emit(v,b,dx,dz,height,dt*(g.slow?.5:1),pixelScale*(p===b?1:.58))
+ sparks.emit(v,b,dx,dz,height,dt*(g.slow?.5:1),pixelScale*(p===b?1:.58),maps[selected].world)
  const front=height(v.x+dx,v.z+dz),rear=height(v.x-dx,v.z-dz)
  const slope=Math.atan((front-rear)*.5)
  const lift=.16*Math.abs(Math.sin(v.roll))

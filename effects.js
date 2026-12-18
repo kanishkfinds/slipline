@@ -129,11 +129,12 @@ export function tireSparks(root){
   return {s,fire,life:0,max:1,vx:0,vy:0,vz:0,spin:0,size:.6,hot:0}
  })
  let cursor=0,plumeCursor=0
- function emit(p,b,dx,dz,height,dt,quality){
+ function emit(p,b,dx,dz,height,dt,quality,world=-1){
   if(b.dead||p.air>.025||b.v<5)return
   const driftMag=b.drift?1:b.driftBoost>0?.85:Math.min(1,Math.max(0,(Math.abs(b.slip)-.11)*4))
   const stress=Math.min(1.4,p.pressure*.92+Math.abs(b.slip)*6+Math.abs(p.roll)*1.5+p.compression+(b.boost?.24:0)+driftMag*.65)
-  if(stress<.12)return
+  const spray=(world===1||world===2)&&b.v>24
+  if(stress<.12&&!spray)return
   const fiery=!!(b.drift||b.driftBoost>0||Math.abs(b.slip)>.13)
   const charged=b.driftCharge>.75||b.driftBoost>0
   const driftSign=b.drift||Math.sign(b.slip)||1
@@ -150,12 +151,13 @@ export function tireSparks(root){
    pos[k+3]=pos[k];pos[k+4]=pos[k+1];pos[k+5]=pos[k+2]
    v[j]=-dx*drag-dz*side;v[j+1]=(fiery?1.5:.8)+Math.random()*(fiery?5.2:3.4);v[j+2]=-dz*drag+dx*side
   }
-  if(fiery){
-   let m=Math.min(4,Math.floor(quality*dt*72*(.5+driftMag)+Math.random()))
+  if(fiery||spray){
+   let m=Math.min(4,Math.floor(quality*dt*(fiery?72:22)*(.5+driftMag)+Math.random()))
    while(m--){
     const pl=plumes[plumeCursor++%plumeCount]
     const side=-driftSign*(1.2+Math.random()*3.4)+(Math.random()-.5)*1.4
     const back=b.v*.16+Math.random()*2.5
+    pl.surface=fiery?0:world
     pl.life=pl.max=(pl.fire?.34:.54)+Math.random()*.2
     pl.s.position.set(x-dz*driftSign*-.22-dx*.3,y+.22,z+dx*driftSign*-.22-dz*.3)
     pl.vx=-dx*back-dz*side;pl.vy=(pl.fire?2.4:1.9)+Math.random()*2.6;pl.vz=-dz*back+dx*side
@@ -202,7 +204,10 @@ export function tireSparks(root){
    pl.vx*=Math.exp(-dt*2.8);pl.vz*=Math.exp(-dt*2.8);pl.vy+=dt*1.4
    pl.s.material.rotation+=pl.spin*dt
    pl.s.scale.setScalar(pl.size*(1+t*(pl.fire?2.1:3.0)))
-   if(pl.fire){
+   if(pl.surface){
+    pl.s.material.color.setHex(pl.surface===1?0x83cfff:0xffb765)
+    pl.s.material.opacity=Math.sin(t*Math.PI)*.17
+   }else if(pl.fire){
     const cool=Math.max(0,1-t)
     if(pl.hot)pl.s.material.color.setRGB(1,.45+.5*cool,.18+.72*cool*cool)
     else pl.s.material.color.setRGB(1,.18+.72*cool,.04+.45*cool*cool)
