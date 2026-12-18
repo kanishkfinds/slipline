@@ -3,19 +3,24 @@ import {polish} from './polish.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 export const rides=[
- ['Vector GT','Light cycle','#ffdd08'],
- ['Ronin RR','Supersport','#9cff32'],
- ['Foundry 350','Classic roadster','#ffb840'],
- ['Eclipse X','Hubless prototype','#ff56c7']
+ ['Phantom','Carbon hyperbike','#37edff'],
+ ['Inferno','Heavy interceptor','#ff752f'],
+ ['Spectre','Precision racer','#b285ff'],
+ ['Raven','Stealth prototype','#ff3557']
 ]
 export function racer(color,detail=true,kind=0,uniforms){
  const group=new T.Group(),parts=new Map(),N=detail?40:12
  const vector=kind===0,sport=kind===1,classic=kind===2,ring=kind===3
- const lit=(c,specular=0x494755,shininess=52)=>new T.MeshPhongMaterial({color:c,shininess,specular})
+ const lit=(c,specular=0x494755,shininess=52)=>detail?new T.MeshStandardMaterial({color:c,metalness:shininess<35?.08:.48,roughness:Math.max(.15,.87-shininess*.007)}):new T.MeshPhongMaterial({color:c,shininess,specular})
  const glow=c=>new T.MeshBasicMaterial({color:c})
  const shell=lit(vector?0x090911:0x171929,vector?0x332d36:0x494755),rubber=lit(0x0b0b11,0x191921,20),armor=lit(vector?0x19191f:0x35374a),glass=lit(0x101322,0xbad0eb,95),line=glow(color),ice=glow(0xeaffff),red=glow(0xff254c)
- const chrome=lit(0x9ea2af,0xddddff,70),paint=lit([0x0e1016,0x69c716,0x841e19,0x3d3457][kind]),gold=lit(0xbc792f,0xffdc90)
- const suit=lit(classic?0x39272a:vector?0x090910:0x151722,0x383647,29)
+ const chrome=lit(0x9ea2af,0xddddff,70),paint=lit([0x111925,0x35323a,0xe7eef7,0x0b0c12][kind]),gold=lit(0xbc792f,0xffdc90)
+ const suit=lit(classic?0x38374b:vector?0x090910:0x151722,0x383647,29)
+ if(detail){
+  chrome.metalness=.86;chrome.roughness=.24;glass.metalness=.76
+  paint.roughness=ring?.69:.24
+  rubber.roughness=.87
+ }
  if(detail&&uniforms){
  polish(glass,uniforms,vector?.56:1.8);polish(armor,uniforms,vector?.16:.42)
  polish(paint,uniforms,.54);polish(shell,uniforms,vector?.12:.39);polish(chrome,uniforms,.9)
@@ -57,7 +62,7 @@ export function racer(color,detail=true,kind=0,uniforms){
  const wheels=[],fixed=new Map()
  const wheelbase=ring?1.19:classic?.966:vector?.985:1.04
  for(let x of [-wheelbase,wheelbase]){
- let w=(x<0?.218:.149)*(classic?.61:sport?.84:1)
+ let w=(x<0?.218:.149)*(classic?.72:sport?1.09:1)
  let r=classic?.424:.478
  if(classic||sport){
  hoop(rubber,[x,r,0],r-w*.79,w*.79)
@@ -168,6 +173,41 @@ export function racer(color,detail=true,kind=0,uniforms){
  }
  oval(red,[-1.215,classic?.865:1.057,0],.086,.062,.184)
  if(vector)oval(line,[-1.272,1.056,0],.038,.032,.123)
+ // Sculpted faceted side pods, with inset intake blades and mechanical fasteners.
+ for(const side of [-1,1]){
+  const at=(x,y,z)=>[x,y,z*side]
+  const profile=[
+   [[-.42,.57],[.34,1.13],[.94,1.14],[.53,.73],[-.17,.4]],
+   [[-.55,.53],[-.25,.96],[.47,1.05],[.65,.6],[.38,.38],[-.38,.35]],
+   [[-.52,.56],[.17,1.1],[.89,1.04],[.38,.64],[-.27,.51]],
+   [[-.68,.49],[-.27,.87],[.94,1.16],[.12,.58],[-.22,.32]]
+  ][kind]
+  const z=[.31,.37,.275,.34][kind]
+  const panel=new T.Shape(profile.map(([x,y])=>new T.Vector2(x,y)))
+  add(new T.ExtrudeGeometry(panel,{depth:.038,bevelThickness:.015,bevelSize:.016,bevelSegments:2}),paint,at(0,0,z-(side<0?.038:0)))
+  for(let i=0;i<(sport?7:4);i++){
+   const x=.1+i*.067
+   stripe(armor,.022,at(x,.72,z+.06),at(x+.115,.918,z+.06))
+   if(sport)stripe(line,.006,at(x,.74,z+.085),at(x+.1,.91,z+.085))
+  }
+  stripe(line,.01,at(-.27,.59,z+.06),at(.06,.69,z+.06),at(.39,.72,z+.06))
+  if(sport){
+   bar(chrome,at(-.96,.61,.28),at(-.38,.46,.31),.095,.062)
+   bar(line,at(-.98,.617,.28),at(-.95,.61,.28),.077)
+   disc(armor,at(-.22,.6,.41),.15,.07)
+   disc(gold,at(-.22,.6,.45),.096,.018)
+  }
+  if(ring){
+   const shroud=new T.Shape([[-1.48,.68],[-1.16,1.12],[-.29,.98],[-.6,.75]].map(([x,y])=>new T.Vector2(x,y)))
+   add(new T.ExtrudeGeometry(shroud,{depth:.03,bevelEnabled:false}),shell,at(0,0,.28))
+   stripe(line,.009,at(-1.42,.7,.32),at(-.75,.78,.32))
+  }
+  if(detail){
+   for(let n=0;n<7;n++)disc(chrome,at(.12+n*.06,.98,.415),.011,.016,8)
+   bar(chrome,at(-.86,.5,.23),at(-.48,.9,.24),.026)
+   for(let n=0;n<8;n++)bar(armor,at(-.81+n*.031,.55+n*.033,.235),at(-.8+n*.031,.56+n*.033,.235),.046)
+  }
+ }
  // Boots, shin guards, hip and outer thigh panels
  oval(suit,[-.416,1.066,0],.267,.168,.216)
  oval(rubber,[-.425,1.107,0],.264,.111,.226)
@@ -184,7 +224,7 @@ export function racer(color,detail=true,kind=0,uniforms){
  }
  finish(group)
  // Upper body tilts about the hip. Vary the riding triangle by chassis type.
- const lean=classic?.32:sport?.994:ring?1.02:1.06
+ const lean=classic?.66:sport?.994:ring?1.02:1.06
  const cos=Math.cos(lean),sin=Math.sin(lean)
  const pt=(x,y,z)=>[-.441+cos*x+sin*y,(vector?1.083:1.124)+cos*y-sin*x,z]
  function body(m,rows){
@@ -240,6 +280,13 @@ export function racer(color,detail=true,kind=0,uniforms){
  oval(rubber,pt(0,.661,0),.134,.047,.147,-lean)
  }
  const upper=new T.Group(),helmet=new T.Group()
+ if(detail)for(const side of [-1,1]){
+  for(let i=0;i<4;i++){
+   const y=.25+.067*i
+   stripe(armor,.019,pt(-.115,y,.148*side),pt(-.184,y+.04,.075*side))
+  }
+  stripe(line,.006,pt(-.14,.5,.139*side),pt(-.172,.59,.088*side),pt(-.108,.653,.06*side))
+ }
  finish(upper,[.441,-1.124,0])
  upper.position.set(-.441,1.124,0);group.add(upper)
  const [hx,hy]=pt(vector?.012:.087,.832,0)
@@ -274,7 +321,15 @@ export function racer(color,detail=true,kind=0,uniforms){
  helmet.position.set(hx+.441,hy-1.124,0);upper.add(helmet)
  group.userData.upper=upper
  group.userData.pose=(turn,boost,t,distance=0,brake=0,landing=0,steer=0)=>{
-  for(const w of wheels)w.rotation.z-=distance/w.position.y
+  for(const w of wheels){
+   const front=w.position.x>0
+   w.rotation.order='YXZ'
+   w.rotation.z-=distance/(classic?.424:.478)
+   w.rotation.y=front?-.1*steer+.045*turn:0
+   w.position.y=(classic?.424:.478)+landing*.046+.025*(front?brake:Number(boost))
+  }
+  red.color.setRGB(1,brake*.45+.015,brake*.25+.028)
+  line.color.set(color).multiplyScalar(boost?1.6:1)
   const dt=Math.min(.1,Math.max(0,(t-(group.userData.last??t))/1000))
   group.userData.last=t
   const k=1-Math.exp(-dt*10)

@@ -38,7 +38,7 @@ export function bikeBloom(renderer){
  v.uniforms.power.value=showroom?1.41:1.32
  m.traverse(o=>{
  if(o.isSprite||o.material?.transparent){previous.set(o,o.material);o.material=skip}
- else if(o.isMesh&&o.material.isMeshPhongMaterial){previous.set(o,o.material);o.material=dark}
+ else if(o.isMesh&&(o.material.isMeshPhongMaterial||o.material.isMeshStandardMaterial)){previous.set(o,o.material);o.material=dark}
  })
  renderer.setRenderTarget(mask)
  renderer.render(m,camera)

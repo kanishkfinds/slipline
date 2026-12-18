@@ -238,7 +238,7 @@ const bikes=colors.map(col=>{
 function loadBike(b){
  const slot=bikes[b.id],kind=b.kind,detail=b.id===id
  // Keep the local solo rider distinct from bots with similar paint.
- const matching=[0,4,2,9][selectedBike]
+ const matching=[5,2,3,9][selectedBike]
  const col=socket||room?colors[b.id]:detail?rides[kind][2]:colors[b.id===matching?0:b.id]
  if(slot.kind===kind&&slot.col===col&&slot.detail===detail)return
  detach(arena,slot.m)
