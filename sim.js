@@ -32,6 +32,12 @@ export const edge=450,step=1/60
   }
   g.bountyId=top?top.id:-1
  }
+ // Solo recordings isolate AI decisions from cosmetic randomness.
+ function roll(g){
+  if(g.seed===undefined)return Math.random()
+  g.seed=(Math.imul(g.seed,1664525)+1013904223)>>>0
+  return g.seed/4294967296
+ }
  function bot(p,g){
   const lvl=Math.min(3,Math.max(0,g.level|0))
   const style=Math.min(2,Math.max(0,g.botStyle|0))
@@ -55,7 +61,7 @@ export const edge=450,step=1/60
    // Evasive bots veer slightly wide instead of diving into close-quarters trails.
    to+=(Math.sin(to-p.a)>=0?1:-1)*.45
   }
-  if(Math.random()<.008)p.bias=(Math.random()-.5)*1.9
+  if(roll(g)<.008)p.bias=(roll(g)-.5)*1.9
   let diff=to+(p.bias||0)*(best<158?.08:r>310?.25:1)+.15*Math.sin(g.time+p.id)-p.a
   let s=Math.sin(p.a),c=Math.cos(p.a),danger=false,trailSide=0
   const lookDist=[10,16,22,28][lvl]*(style===2?1.25:style===1?.9:1)

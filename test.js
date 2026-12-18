@@ -272,3 +272,22 @@ assert(fireRoot.children[0].visible&&fireRoot.children[1].visible)
 firePool.update(1)
 assert(!fireRoot.children[0].visible&&!fireRoot.children[1].visible)
 console.log('Drifting mechanics, drift turbo, fire sparks and fiery steam passed')
+
+import {padInput,steering} from './controls.js'
+const pad=padInput({axes:[-.56],buttons:[{pressed:true}]},1)
+const turnTick=steering()
+assert.equal(pad.mask,4)
+assert.equal(Array.from({length:60},()=>turnTick(pad.steer)).filter(Boolean).length,30)
+assert.equal(turnTick(1),2)
+for(let n=0;n<12;n++){
+ const run=()=>{
+  const match=game(n,0,{minutes:.5,bots:3})
+  match.seed=48381
+  let frame=0
+  while(match.time&&frame++<1802)tick(match,{0:frame%180<60?258:4})
+  assert.equal(match.time,0)
+  return match
+ }
+ assert.deepEqual(run(),run())
+}
+console.log('Analog steering and seeded full-round replays across all arenas passed')

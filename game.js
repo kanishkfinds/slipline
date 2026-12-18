@@ -1,3 +1,4 @@
+import {padInput,steering} from './controls.js'
 import {raceRenderer,openStudio,presets} from './engine.js'
 import {cockpit} from './cockpit.js'
 import {modes,times,levels,botStyles,formatTime} from './rules.js'
@@ -8,7 +9,7 @@ import * as T from 'three'
 import {game,tick,move,step,colors,names,edge} from './sim.js'
 import {maps,ground} from './maps.js'
 import {terrainProps,explosions,itemColors,tireSparks} from './effects.js'
-import {unlock,toggle,sound} from './audio.js'
+import {unlock,toggle,sound,cue,volume} from './audio.js'
 let selected=9,props,shake=0,notify='',until=0
 const height=(x,z)=>ground(selected,x,z)
 import {bikeBloom} from './glow.js'
@@ -301,7 +302,7 @@ function display(run){
  $('main').hidden=$('footer').hidden=run
  $('#garage').hidden=$('#layout').hidden=run;$('#hud').hidden=$('#home').hidden=!run
  $('#touch').hidden=!run||!matchMedia('(pointer:coarse)').matches
- document.body.classList.toggle("menu",!run);keys=0;size()
+ document.body.classList.toggle("menu",!run);buttons=keys=touchDir=0;pad=padInput(null);size()
 }
 let acc=0,wait=0
 const rig={},prior={},drawRig={}
@@ -318,7 +319,20 @@ function blendPose(b,t){
  for(const key of poseKeys)visual[key]=prev[key]+(b[key]-prev[key])*t
  return visual
 }
+let tape,replaying=false,cursor=0,beep=-1
+$('#replay').onclick=()=>{
+ if(!tape||room||socket||g.time)return
+ g=game(selected,0,tape.rules);g.bikes[0].kind=tape.kind;g.seed=tape.seed
+ replaying=true;begin()
+}
 function begin(){
+ cursor=0;beep=-1
+ $('#replay').hidden=!!(room||socket)
+ if(!replaying&&!room&&!socket){
+  g.seed=Math.floor(Math.random()*4294967296)
+  tape={rules:{...soloRules},seed:g.seed,kind:selectedBike,inputs:new Uint16Array(60*g.duration+2)}
+ }
+
  choose(g.map)
  cameraBoxes=maps[selected].blocks.concat(maps[selected].posts)
  if(terrain){arena.remove(terrain);terrain.geometry.dispose()}
@@ -345,6 +359,7 @@ function begin(){
  angle=g.bikes[id].a;acc=0;wait=0;display(true)
 }
 function leave(msg=''){
+ replaying=false;tape=null
  if(room){room.close();room=null}
  countdown=0;lobby.close()
  if(socket){socket.onclose=null;socket.close();socket=null}
@@ -482,6 +497,7 @@ $('#start').onclick=()=>{
 }
 $('#again').onclick=()=>{
  if(!playing||g.time>0)return
+ replaying=false
  if(room?.host)startDuelRound()
  else if(!room&&!socket){id=0;players=[0];g=game(selected,0,soloRules);g.bikes[0].kind=selectedBike;begin()}
 }
@@ -523,8 +539,16 @@ function sync(data){
  })
 }
 const codes={KeyB:128,KeyE:64,KeyA:1,ArrowLeft:1,KeyD:2,ArrowRight:2,ShiftLeft:4,ShiftRight:4,KeyS:8,ArrowDown:8,Space:16,KeyW:32,ArrowUp:32,ControlLeft:256,ControlRight:256}
+const steerTick=steering()
+let buttons=0,pad={mask:0,steer:0},touchDir=0,sensitivity=1
 function press(k,on){
- keys=on?keys|k:keys&~k
+ buttons=on?buttons|k:buttons&~k
+ applyKeys()
+}
+function applyKeys(turn=keys&3){
+ const next=buttons|pad.mask|(buttons&3?0:touchDir||pad.steer?turn:0)
+ if(next===keys)return
+ keys=next
  if(room&&!room.host)room.send(keys)
  if(socket?.readyState===1)socket.send(String(keys))
 }
@@ -547,13 +571,16 @@ onkeydown=e=>{
  if(codes[e.code]){e.preventDefault();if(!e.repeat)press(codes[e.code],true)}
 }
 onkeyup=e=>{if(e.code==='KeyQ')orbit.rear=false;if(codes[e.code])press(codes[e.code],false);if(!e.ctrlKey&&(keys&256))press(256,false)}
-onblur=()=>{press(511,false);orbit.reset()}
+onblur=()=>{pad=padInput(null);touchDir=0;press(511,false);orbit.reset()}
 for(let b of document.querySelectorAll('[data-k]')){
- b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);b.classList.add("active");press(+b.dataset.k,true)}
- b.onlostpointercapture=()=>{b.classList.remove("active");press(+b.dataset.k,false)}
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);b.classList.add("active");if(+b.dataset.k<=2){touchDir=+b.dataset.k===1?-1:1;applyKeys(+b.dataset.k)}
+ else press(+b.dataset.k,true)}
+ b.onlostpointercapture=()=>{b.classList.remove("active");if(+b.dataset.k<=2){if(+b.dataset.k===(touchDir<0?1:2))touchDir=0;applyKeys()}
+ else press(+b.dataset.k,false)}
 }
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 $('#sound').onclick=()=>{
+ unlock()
  let mute=toggle()
  $('#waves').setAttribute('d',mute?'m17 9 6 6m-6 0 6-6':'M16 8q4 4 0 8m3-11q7 7 0 14')
 }
@@ -586,8 +613,8 @@ function ui(p){
  $('#charge').style.width=p.energy*100+'%';$('#charge').style.background=p.empty?'#ff3572':bikes[id].col
  $('#jump').textContent=p.brake?'BRAKE':p.drift?(p.driftCharge>=.45?'DRIFT FIRE!':'DRIFT'):p.driftBoost>0?'TURBO':p.cool?'Jump '+p.cool.toFixed(1):'Jump'
  const look=$('#look')
- look.hidden=!(orbit.rear||orbit.pointer!==null)||!!p.dead
- if(!look.hidden)look.textContent=orbit.rear?'REAR VIEW':'FREE LOOK'
+ look.hidden=!(replaying||orbit.rear||orbit.pointer!==null)||!!p.dead
+ if(!look.hidden)look.textContent=replaying?'REPLAY':orbit.rear?'REAR VIEW':'FREE LOOK'
  $('#fppTip').hidden=!g.time||performance.now()>=tipUntil
  $('#hud').classList.toggle('finished',!g.time)
  $('#finish').hidden=!!g.time
@@ -666,12 +693,19 @@ function render(t){
  let dt=Math.min(.12,(t-last)/1000);last=t;quality(dt)
  if(!playing)sound(null)
  if(playing){
+ pad=padInput(navigator.getGamepads?.()?.[0],sensitivity)
  acc+=dt
  while(acc>=step){
+ applyKeys(steerTick(touchDir?touchDir*Math.min(1,sensitivity):pad.steer))
  for(const b of g.bikes)savePose(b)
  Object.assign(prior,rig)
  if(room?.host)hostTick()
- else if(!socket&&!room)tick(g,{0:keys})
+ else if(!socket&&!room){
+  if(g.time){
+   if(!replaying)tape.inputs[cursor]=keys
+   tick(g,{0:tape.inputs[cursor++]})
+  }
+ }
  else if(!countdown&&g.time)for(let b of g.bikes)if(!b.dead)move(b,b.id===id?keys:b.keys||0,g.slow?step/2:step)
  const subject=watched()
  follow(rig,subject,g.slow?step*.5:step,view,height,g.slow)
@@ -687,7 +721,9 @@ function render(t){
  first=zoom>.935&&!p.dead
  lightFromTrail(p,dt)
  const nearest=g.bikes.filter(b=>b!==p&&!b.dead).sort((a,b)=>((a.x-p.x)**2+(a.z-p.z)**2)-((b.x-p.x)**2+(b.z-p.z)**2))
- sound(p,g.slow,g.time,first,nearest[0],angle)
+ if(countdown>0&&beep!==Math.ceil(countdown)){beep=Math.ceil(countdown);cue(2)}
+ if(!countdown&&beep>0){beep=0;cue(1)}
+ sound(p,g.slow,g.time,first,nearest[0],angle,!g.time&&rankBikes(g.bikes)[0]===me)
  floorMat.uniforms.rivals.value.forEach((u,i)=>{
  const b=nearest[i]
  if(b)u.set(b.x,b.z,Math.sin(b.a),-Math.cos(b.a))
@@ -770,7 +806,7 @@ function render(t){
  }else{
  const wide=p.dead?0:Math.max(0,-zoom),close=p.dead?0:Math.max(0,zoom)
 
- angle=r.heading+crash*.46+orbit.yaw
+ angle=r.heading+crash*.46+orbit.yaw+(replaying?.68*Math.sin(cursor/185)*(1-orbit.mix):0)
  const x=Math.sin(angle),z=-Math.cos(angle)
  const free=orbit.mix
  const px=r.x+(pose.x-r.x)*free,pz=r.z+(pose.z-r.z)*free

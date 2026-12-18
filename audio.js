@@ -6,7 +6,7 @@ function filteredNoise(type,freq,q){
  src.buffer=noise;src.loop=true
  filter.type=type;filter.frequency.value=freq;filter.Q.value=q
  level.gain.value=0
- src.connect(filter).connect(level).connect(master)
+ src.connect(filter).connect(level).connect(effects)
  src.start(0,Math.random()*.9)
  return {filter,level}
 }
@@ -14,13 +14,15 @@ export function unlock(){
  if(!window.AudioContext)return
  if(ctx){ctx.resume();return}
  ctx=new AudioContext()
- master=ctx.createGain();master.gain.value=muted?0:.58;const limiter=ctx.createDynamicsCompressor()
+ master=ctx.createGain();master.gain.value=muted?0:mix.master*.007;const limiter=ctx.createDynamicsCompressor()
  limiter.threshold.value=-10;limiter.ratio.value=5;limiter.attack.value=.004
+ effects=ctx.createGain();music=ctx.createGain()
+ effects.connect(master);music.connect(master);volume(mix)
  master.connect(limiter).connect(ctx.destination)
  noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
  let a=noise.getChannelData(0)
  for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
- rev=ctx.createGain();rev.gain.value=0;rev.connect(master)
+ rev=ctx.createGain();rev.gain.value=0;rev.connect(effects)
  function loop(type){
  const o=ctx.createOscillator();o.type=type;o.connect(rev);o.start();return o
  }
@@ -31,12 +33,12 @@ export function unlock(){
  turbine=loop('sine')
  passing=ctx.createOscillator();passing.type='triangle'
  pan=ctx.createStereoPanner();passLevel=ctx.createGain();passLevel.gain.value=0
- passing.connect(passLevel).connect(pan).connect(master);passing.start()
+ passing.connect(passLevel).connect(pan).connect(effects);passing.start()
 
 }
-export function toggle(){
- unlock();muted=!muted
- if(ctx)master.gain.setTargetAtTime(muted?0:.58,ctx.currentTime,.018)
+export function toggle(value=!muted){
+ muted=value
+ if(ctx)master.gain.setTargetAtTime(muted?0:mix.master*.007,ctx.currentTime,.018)
  return muted
 }
 function tone(f,to,d,v,type='sine',delay=0){
@@ -49,14 +51,14 @@ function tone(f,to,d,v,type='sine',delay=0){
  }else{src.type=type;src.connect(env);pitch=src.frequency}
  pitch.setValueAtTime(f,t);pitch.exponentialRampToValueAtTime(to,t+d)
  env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(v,t+.009);env.gain.exponentialRampToValueAtTime(.0001,t+d)
- env.connect(master);src.start(t);src.stop(t+d+.02)
+ env.connect(effects);src.start(t);src.stop(t+d+.02)
 }
 export function burstSound(distance){
  let v=1/(1+distance*.085)
  tone(185,27,.78,.88*v,'triangle');tone(7000,90,.98,.8*v,'noise');tone(82,30,.65,.42*v,'sine',.06)
  for(let i=0;i<5;i++)tone(1600+500*i,120,.13,v*.15,'noise',.04*i)
 }
-export function sound(p,slow,time,helmet=false,rival=null,heading=0){
+export function sound(p,slow,time,helmet=false,rival=null,heading=0,victory=false){
  if(!ctx)return
  let t=ctx.currentTime,alive=p&&!p.dead&&time>0
  const set=(param,value,tau=.055)=>param.setTargetAtTime(value,t,tau)
@@ -81,6 +83,19 @@ export function sound(p,slow,time,helmet=false,rival=null,heading=0){
  }
  set(passLevel.gain,volume,.04)
  if(!p){prev={};return}
+ if(alive&&mix.music&&t>=next&&!muted){
+  const root=[55,55,41.2,49][(beat>>3)%4]
+  const osc=ctx.createOscillator(),gain=ctx.createGain()
+  osc.type='triangle';osc.frequency.value=root*[1,2,3,4,1,3,2,6][beat%8]
+  gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.19,t+.015)
+  gain.gain.exponentialRampToValueAtTime(.0001,t+.62)
+  osc.connect(gain).connect(music);osc.start(t);osc.stop(t+.65)
+  beat++;next=Math.max(t,next)+.25
+ }
+ const gear=Math.floor(p.v/18)
+ if(alive&&prev.gear>0&&gear>prev.gear&&t>shift){
+  tone(170,58,.105,.11,'triangle');shift=t+.36
+ }
  const f=(42+p.v*1.52)*rate*[1,1.6,.59,1.23][p.kind]
  if(prev.kind!==p.kind)motor.type=['sine','triangle','triangle','sine'][p.kind]
  set(motor.frequency,f,.06);set(whine.frequency,f*(p.kind===2?1.09:2.03),.09)
@@ -100,6 +115,17 @@ export function sound(p,slow,time,helmet=false,rival=null,heading=0){
  if(p.brake&&!prev.brake)tone(1500,140,.52,.24,'noise')
  if(p.driftBoost>0&&!(prev.driftBoost>0)){tone(220,1320,.38,.28,'triangle');tone(650,4800,.42,.26,'noise')}
  if((p.pick||0)>(prev.pick||0)||p.score>prev.score)[440,660,880].forEach((n,i)=>tone(n,n,.31,.19,'sine',i*.075))
- if(time===0&&prev.time>0)[330,440,550,660].forEach((n,i)=>tone(n,n,.75,.22,'triangle',i*.14))
- prev={slip,kind:p.kind,boost:p.boost,driftBoost:p.driftBoost,air:p.air,slow,dead:p.dead,score:p.score,pick:p.pick,brake:p.brake,time}
+ if(time===0&&prev.time>0)(victory?[330,440,550,660]:[330,294,220,165]).forEach((n,i)=>tone(n,n,.75,.22,'triangle',i*.14))
+ prev={gear,slip,kind:p.kind,boost:p.boost,driftBoost:p.driftBoost,air:p.air,slow,dead:p.dead,score:p.score,pick:p.pick,brake:p.brake,time}
+}
+
+let music,effects,mix={master:82,music:22,effects:90},next=0,beat=0,shift=0
+export function volume(values){
+ mix=values
+ if(!ctx)return
+ for(const [bus,target] of [[master,muted?0:mix.master*.007],[effects,mix.effects*.01],[music,mix.music*.01]])
+  bus.gain.setTargetAtTime(target,ctx.currentTime,.025)
+}
+export function cue(n=0){
+ tone(n===0?740:n===1?990:440, n===0?510:n===1?1320:440,.11,n?.17:.055)
 }
