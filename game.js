@@ -9,7 +9,7 @@ import {game,tick,move,step,colors,names,edge} from './sim.js'
 import {maps,ground} from './maps.js'
 import {terrainProps,explosions,itemColors,tireSparks} from './effects.js'
 import {unlock,toggle,sound} from './audio.js'
-let selected=10,props,shake=0,notify='',until=0
+let selected=9,props,shake=0,notify='',until=0
 const height=(x,z)=>ground(selected,x,z)
 import {bikeBloom} from './glow.js'
 import {world,pavement} from './worlds.js'
@@ -20,7 +20,7 @@ const bloom=bikeBloom(renderer)
 const arena=new T.Group(),hero=new T.Group()
 scene.add(hero,arena)
 let mobile=false,playing=false,g,id=0,keys=0,online=false,socket,players=[],angle=0
-let selectedBike=0, garageBike, drag=null,garageYaw=0,view=0
+let selectedBike=0, garageBike, drag=null,garageYaw=-.27,view=0
 const floorMat=new T.ShaderMaterial({uniforms:{rivals:{value:Array.from({length:3},()=>new T.Vector4(0,0,0,0))},spillPosition:{value:new T.Vector3()},spill:{value:new T.Color(0)},team:{value:new T.Color()},heroAxis:{value:new T.Vector3()},blast:{value:new T.Vector3(0,0,0)},lamp:{value:new T.Vector4()},accent:{value:new T.Color()},menu:{value:1}},vertexShader:`
 varying vec3 pos;
 void main(){pos=position;gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}
@@ -60,7 +60,7 @@ function choose(n){
  $('label').textContent='ARENA '+String((selected+2)%maps.length+1).padStart(2,'0')+' / '+maps.length
  $('h1').style.setProperty('--letters',Math.max(6,...words.map(w=>w.length)))
  document.title='Slipline • '+a.name
- $('h1').innerHTML=words[0]+' <br><span>'+words[1]+'</span>'
+ $('h1').innerHTML=words[0]+' <br><span>'+(words[1]||'')+'</span>'
  $('#hint').textContent=a.hint
  const c=$('#layout').getContext('2d')
  c.clearRect(0,0,240,240)
@@ -97,7 +97,7 @@ function flare(parent,color,x,y,z,w,h,opacity=1,flat=false){
 const fx=explosions(arena,flare),sparks=tireSparks(arena)
 const bars=cockpit(),eye=new T.Vector3()
 arena.add(bars);bars.visible=false
-let zoom=-1,requestedZoom=-1,first=false,tipUntil=0
+let zoom=0,requestedZoom=0,first=false,tipUntil=0
 function adjustZoom(amount){
  requestedZoom=Math.max(-1,Math.min(1,requestedZoom+amount))
 }
@@ -167,7 +167,7 @@ function bikeSelect(i){
  hero.add(garageBike);lights(garageBike,col)
  streak.material.uniforms.tint.value.set(...new T.Color(col).convertLinearToSRGB().toArray())
  floorMat.uniforms.team.value.set(col).convertLinearToSRGB()
- garageYaw=selectedBike===0?.22:0
+ garageYaw=-.27
  document.body.style.setProperty('--cyan',col)
 }
 $('#leftBike').onclick=()=>{bikeSelect(selectedBike-1);savePrefs()}
@@ -331,7 +331,7 @@ function begin(){
  for(const b of g.bikes)loadBike(b)
  document.body.style.setProperty('--cyan',bikes[id].col)
  shake=until=previousPick=previousScore=0;lastBoard='';floorMat.uniforms.blast.value.z=0;fx.update(2)
- zoom=-1;requestedZoom=-1;tipUntil=performance.now()+2000
+ zoom=0;requestedZoom=0;tipUntil=performance.now()+2000
  $('#fppTip').innerHTML='<strong>ZOOM IN TO GO FPP</strong><div>'+(matchMedia('(pointer:coarse)').matches?'Tap <span>+</span> for helmet view':'Scroll up or press <kbd>F</kbd> for helmet view')+'</div>'
  $('#fppTip').hidden=false
  $('#finish').hidden=true;$('#again').disabled=false

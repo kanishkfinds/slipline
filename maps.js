@@ -5,16 +5,16 @@ const comb=Array.from({length:6},(_,i)=>[-300+i*120,i%2?150:-150,12,360])
 export const maps=[
  ['Cherrywood Japan','Blossom groves • Rolling hills',0,[-290,-116,116,290].flatMap(x=>[-235,-72,72,235].map(z=>[x,z,18,18]))],
  ['Cyberpunk Beijing','Midnight rain • Four gates',1,ring(102,9,34)],
- ['Dry Mexico','Desert heat • Staggered lanes',2,comb],
+ ['Solar Expanse','Desert heat • Staggered lanes',2,comb],
  ['Arctic Norway','Aurora • Double perimeter',3,[...ring(225,12,55),...four((i,j)=>[72*i,72*j,66,66])]],
  ['Sunset Rio','Coastal heights • Hilltop battle',4,four((i,j)=>[i*175,j*175,92,92])],
  ['Golden Dubai','Moonrise • Blind turns',5,comb.map(([x,z])=>[z,x,360,10])],
  ['Lake Como','Alpine sun • Rolling ridges',6,[-240,-120,0,120,240].flatMap((x,i)=>[-270,-135,0,135,270].map(z=>[x,z+(i%2?42:0),22,22]))],
  ['Volcanic Iceland','Lava fields • Double ring',7,[...ring(310,8,44),...ring(126,9,26)]],
  ['Sakura Pass','Japan • Forest chicanes',0,[-300,-210,-120,-30,60,150,240,330].flatMap((z,i)=>[-1,1].map(k=>[Math.sin(i)*70+92*k,z,32,54]))],
- ['Neon Beijing','China • Downtown crossroads',1,[-290,-174,-58,58,174,290].flatMap(x=>[-290,-174,-58,58,174,290].filter(z=>Math.abs(x)!==Math.abs(z)).map(z=>[x,z,53,53]))],
+ ['Neon Metropolis','Rain district • Elevated rail',1,[-290,-174,-58,58,174,290].flatMap(x=>[-290,-174,-58,58,174,290].filter(z=>Math.abs(x)!==Math.abs(z)).map(z=>[x,z,53,53]))],
  ['Pacific Dusk','Los Angeles • Dockyard ramps',8,[-1,1].flatMap(i=>[-1,1].flatMap(j=>[[i*220,j*98,46,8],[i*225,j*162,8,34]]))],
- ['Midnight Circuit','Floodlit banks • Night riding',9,[]]
+ ['Blacksite','Test chamber • Banked circuit',9,[]]
 ].map(([name,hint,world,blocks])=>{
  const gates=world===0?[-1,1].flatMap(sign=>[[0,sign*76,40],[0,sign*329,58]]):[]
  const posts=gates.flatMap(([x,z,w])=>[-1,1].map(sign=>[x+sign*w*.36,z,w*.062,w*.062]))

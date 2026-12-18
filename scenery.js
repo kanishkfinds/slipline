@@ -104,6 +104,46 @@ export function scenery(root,index,height){
  if(world!==8&&(j%2===0||world===0))landmark(xx,y,zz,.68+rand()*.67)
  }
  }
+ // Structural details stay above the course or behind collidable geometry.
+ if(index===9){
+  for(let i=0;i<4;i++){
+   const x=i%2?-94:94,z=i<2?-174:174
+   box(0x131526,x,19,z,133,4,11)
+   for(let k=-1;k<=1;k++)lamp(0x65e9ff,x,17,z+k*4,132,.24,.38)
+  }
+  for(let [x,z,w] of blocks){
+   for(let j=0;j<4;j++)lamp(j===1?0xff613b:0x21dfff,x,2+j*.53,z,w+.4,.13,w+.4)
+   part('tower',0x141831,x,55,z,w*.72,110,w*.72)
+   lamp(rand()>.5?0xb884ff:0x2fdfff,x,108,z,w*.76,.66,w*.76)
+  }
+ }
+ if(index===11){
+  box(0x080e1d,0,88,0,940,3,940)
+  for(let j=-6;j<=6;j++){
+   const x=j*72
+   box(0x172133,x,81,0,6,8,904)
+   box(0x253142,0,75,x,900,5,7)
+   for(const k of [-1,1]){
+    box(0x283347,x,40,k*454,12,89,8)
+    box(0x283347,k*454,40,x,8,89,12)
+    lamp(0xff5a25,x,49,k*449,11,1.2,.4)
+    lamp(0xff5a25,k*449,49,x,.4,1.2,11)
+    for(let n=0;n<7;n++)box(0x444f63,x+35,41+n*2,k*450,38,.75,2)
+    for(let n=-2;n<=2;n++)lamp(0x95dbff,x+k*3,76,n*165,.83,.75,65)
+   }
+  }
+ }
+ if(index===2){
+  for(let i=0;i<62;i++){
+   const a=i*2.4,r=720+rand()*130,h=90+rand()*180
+   part('rock',i%2?0xb66344:0x783c30,Math.sin(a)*r,h*.27,Math.cos(a)*r,90,h,100,.13,a)
+  }
+  for(let [x,z] of blocks)for(const side of [-1,1]){
+   box(0x532d28,x,18,z+side*149,9,36,13)
+   part('box',0xe7c9ac,x,36,z+side*149,52,1,17,.22)
+   lamp(0xff801e,x,13,z+side*149,9.2,1,13.2)
+  }
+ }
  if(world===8)for(const s of [-1,1]){
  for(let i=-2;i<=2;i++){
  const x=i*117+26,z=470*s
