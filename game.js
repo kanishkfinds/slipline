@@ -28,6 +28,7 @@ const floorMat=new T.ShaderMaterial({uniforms:{rivals:{value:Array.from({length:
 varying vec3 pos;
 void main(){pos=position;gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}
 `,fragmentShader:pavement})
+floorMat.uniforms.tier={value:2}
 const backdrop=world(scene,floorMat)
 function deck(size,n,play){
  let geo=new T.PlaneGeometry(size,size,n,n).rotateX(-Math.PI/2),p=geo.attributes.position
@@ -40,11 +41,17 @@ const shadow=new T.CanvasTexture(shadowCanvas)
 shadow.flipY=false
 floorMat.uniforms.shadowMask={value:shadow}
 function bakeShadows(){
+ const resolution=presets[tier][4]
+ if(shadowCanvas.width!==resolution){
+  shadow.dispose()
+  shadowCanvas.width=shadowCanvas.height=resolution
+ }
  const c=shadowCanvas.getContext('2d')
- c.clearRect(0,0,1024,1024)
+ c.clearRect(0,0,resolution,resolution)
  c.save()
+ c.scale(resolution/1024,resolution/1024)
  c.translate(512,512);c.scale(1024/900,1024/900)
- c.fillStyle='#000';c.shadowBlur=6;c.shadowColor='#000'
+ c.fillStyle='#000';c.shadowBlur=resolution/170;c.shadowColor='#000'
  for(let [x,z,w,d] of maps[selected].blocks){
  const h=[10,23,8,10,12,25,10,14,7,8][maps[selected].world]
  for(let k=0;k<h;k+=2)c.fillRect(x-w/2-k*.65,z-d/2-k,w,d)
@@ -243,36 +250,50 @@ function loadBike(b){
  // Keep the local solo rider distinct from bots with similar paint.
  const matching=[5,2,3,9][selectedBike]
  const col=socket||room?colors[b.id]:detail?rides[kind][2]:colors[b.id===matching?0:b.id]
- if(slot.kind===kind&&slot.col===col&&slot.detail===detail)return
+ if(slot.kind===kind&&slot.col===col&&slot.detail===detail&&slot.low===(tier===0&&detail))return
  detach(arena,slot.m)
  detach(arena,slot.far)
  slot.far=distantRacer(col)
  arena.add(slot.far)
- const m=racer(col,detail,kind,floorMat.uniforms)
+ const m=racer(col,detail&&tier>0,kind,floorMat.uniforms)
  lights(m,col)
  const brakeLight=flare(m,0xff1605,-1.33,kind===2?.865:1.057,0,1.45,.75,0)
  const jet=flare(m,col,-1.58,.69,0,2.6,2.6)
  arena.add(m)
- Object.assign(slot,{kind,m,col,detail,jet,brakeLight})
+ Object.assign(slot,{low:tier===0&&detail,kind,m,col,detail,jet,brakeLight})
  slot.strip.material.uniforms.tint.value.set(col)
  slot.trail.material.uniforms.tint.value.set(...new T.Color(col).convertLinearToSRGB().toArray())
 }
 let pixelScale=1,baseScale=1,measure=0,elapsed=0
+let tier=2,recovery=0
+function applyTier(n){
+ tier=n
+ floorMat.uniforms.tier.value=n
+ pixelScale=1;elapsed=measure=recovery=0
+ if(playing)bakeShadows()
+ size()
+}
 function quality(dt){
- if(!playing||document.hidden)return
+ if(document.hidden||inspecting||dt<=0)return
  elapsed+=dt
- if(++measure<(pixelScale===1?10:18))return
+ if(++measure<12)return
  const fps=measure/elapsed
  measure=elapsed=0
- let next=fps<25?.62:fps<39?Math.max(.62,pixelScale-.13):fps>57?Math.min(1,pixelScale+.045):pixelScale
+ if(prefs.tier===-1&&fps<26&&tier>0){
+  applyTier(fps<16?0:tier-1)
+  return
+ }
+ if(!playing)return
+ recovery=fps>56?recovery+1:0
+ const next=fps<30?Math.max(.62,pixelScale-.19):recovery>=4?Math.min(1,pixelScale+.05):pixelScale
  if(next!==pixelScale){
- pixelScale=next
- renderer.setPixelRatio(baseScale*pixelScale)
+  pixelScale=next;recovery=0
+  renderer.setPixelRatio(baseScale*pixelScale)
  }
 }
 function size(){
  mobile=innerWidth<=innerHeight
- baseScale=Math.min(devicePixelRatio,1.5,Math.sqrt(1450000/(innerWidth*innerHeight)))
+ baseScale=Math.min(devicePixelRatio,presets[tier][0],Math.sqrt(presets[tier][1]/(innerWidth*innerHeight)))
  renderer.setSize(innerWidth,innerHeight,false);renderer.setPixelRatio(baseScale*(playing?pixelScale:1))
  camera.aspect=innerWidth/innerHeight;camera.clearViewOffset()
  if(!playing){
@@ -757,14 +778,15 @@ const visibleTrail=[],trailTip=[0,0,0,0]
 const aheadDistance=11
 let last=0,frame=0,previousPick=0,previousScore=0
 function render(t){
- if(paused){last=t;return}
+ if(!playing&&!inspecting&&t-last<30)return
+ if(paused||document.hidden&&!socket&&!room){last=t;return}
  if(inspecting&&studioDraw&&!$('#studio').hidden){
   try{studioDraw(selectedBike,t);return}catch{studioDraw=null;$('#studio').hidden=true}
  }
  let dt=Math.min(.12,(t-last)/1000);last=t;quality(dt)
  if(!playing)sound(null)
  if(playing){
- pad=padInput(navigator.getGamepads?.()?.[0],sensitivity)
+ try{pad=padInput(navigator.getGamepads?.()?.[0],sensitivity)}catch{pad=padInput(null)}
  acc+=dt
  while(acc>=step){
  applyKeys(steerTick(touchDir?touchDir*Math.min(1,sensitivity):pad.steer))
@@ -822,7 +844,7 @@ function render(t){
  }
  }
  bikes[b.id].dead=!!b.dead
- const distant=(p.x-b.x)**2+(p.z-b.z)**2>(pixelScale<.9?45:75)**2
+ const distant=(p.x-b.x)**2+(p.z-b.z)**2>(pixelScale*presets[tier][2])**2
  m.visible=!b.dead&&!distant
  far.visible=!b.dead&&distant
  jet.visible=b.boost||!!b.drift;jet.scale.x=(b.boost?2.6:1.9)+Math.sin(t*.05)*.3
@@ -834,7 +856,7 @@ function render(t){
  if(m.visible)m.userData.pose(v.roll/.8,b.boost,t,b.v*dt*(g.slow?.5:1),v.pressure,v.compression,b.turn)
  const dx=Math.sin(v.a),dz=-Math.cos(v.a)
  if(m.visible&&(p===b||(p.x-v.x)**2+(p.z-v.z)**2<30*30))
- sparks.emit(v,b,dx,dz,height,dt*(g.slow?.5:1),pixelScale*(p===b?1:.58),maps[selected].world)
+ sparks.emit(v,b,dx,dz,height,dt*(g.slow?.5:1),pixelScale*presets[tier][3]*(p===b?1:.58),maps[selected].world)
  const front=height(v.x+dx,v.z+dz),rear=height(v.x-dx,v.z-dz)
  const slope=Math.atan((front-rear)*.5)
  const lift=.16*Math.abs(Math.sin(v.roll))
@@ -907,10 +929,20 @@ function render(t){
  
  }
  camera.updateMatrixWorld()
- backdrop.update(camera,playing?Math.atan2(-camera.matrixWorld.elements[8],camera.matrixWorld.elements[10]):0,t,playing)
+ backdrop.update(camera,playing?Math.atan2(-camera.matrixWorld.elements[8],camera.matrixWorld.elements[10]):0,t,playing,presets[tier][3])
  renderer.render(scene,camera)
- if(!first&&(!playing||pixelScale>.65))bloom(playing?bikes[watched().id].m:garageBike,camera,!playing)
+ if(!first&&(!playing||tier>0&&pixelScale>.65))bloom(playing?bikes[watched().id].m:garageBike,camera,!playing)
 }
+const deviceTier=navigator.hardwareConcurrency<=4||navigator.deviceMemory<=2?0:matchMedia('(pointer:coarse)').matches?1:2
+if(![-1,0,1,2,3].includes(prefs.tier))prefs.tier=-1
+$('#tier').value=prefs.tier
+$('#tier').onchange=()=>{
+ prefs.tier=+$('#tier').value;saveSettings()
+ applyTier(prefs.tier<0?deviceTier:prefs.tier)
+ track('quality_selected',{tier:prefs.tier})
+}
+track('device_category',{tier:deviceTier})
+applyTier(prefs.tier<0?deviceTier:prefs.tier)
 choose(selected);bikeSelect(selectedBike);display(false);renderer.setAnimationLoop(render)
 
 portal('loadingComplete');track('game_loaded')

@@ -79,20 +79,20 @@ export function world(scene,floor){
  scene.fog=new T.Fog(c,65,620)
  flecks.select(kind)
  },
- update(camera,angle,t,playing){
+ update(camera,angle,t,playing,density=1){
  uniforms.yaw.value=angle;uniforms.aspect.value=camera.aspect
  uniforms.focal.value=2*Math.tan(camera.fov*Math.PI/360)
  const m=camera.matrixWorld.elements
  uniforms.pitch.value=m[9]
  uniforms.horizonRoll.value.set(m[5],m[1]).normalize()
- flecks.update(camera,t,playing)
+ flecks.update(camera,t,playing,density)
  }
  }
 }
 
 export const pavement=horizon+`
  varying vec3 pos;
- uniform float menu,wet;
+ uniform float menu,wet,tier;
  uniform vec4 lamp,rivals[3];
  uniform vec3 blast,accent,roadTint,team,spill,spillPosition;
  uniform sampler2D albedo,shadowMask;
@@ -109,6 +109,10 @@ export const pavement=horizon+`
  float u=longitude(ray);
  if(menu>.5)u=gl_FragCoord.x/max(1.,heroAxis.z);
  vec3 refl=skyColor(u+(grain-.4)*.042,1.02-clamp(-ray.y/d,0.,1.)*2.2+(grain-.4)*.24);
+ if(tier>2.5){
+  vec3 soft=skyColor(u-(grain-.4)*.022,1.02-clamp(-ray.y/d,0.,1.)*2.2);
+  refl=mix(refl,soft,.42);
+ }
  vec3 col=roadTint*(.50+grain*.67+(broad-.4)*.34);
  col=mix(col,refl,clamp((.17+puddle*.77)*exp(2.*ray.y/d),0.,.79)*mix(.47,1.,menu));
  col*=1.+(grain-.42)*.73;
@@ -137,7 +141,7 @@ export const pavement=horizon+`
  if(row<0.){
  col*=.76;
  col+=vec3(.035,.021,.027)*smoothstep(1.,18.,d);
- if(row< -1.5)col+=vec3(.35,.34,.36)*exp(-d*.009);
+ if(row< -1.5)col+=vec3(.14,.16,.185)*exp(-d*.009);
  }
  float beam=length(dir)*smoothstep(0.,2.,front)*exp(-abs(front-6.)*.153)*exp(-pow(side/(.72+max(front,0.)*.49),2.));
  float pool=length(dir)*exp(-pow(abs(front-4.9)/4.1,2.)-pow(side/3.95,2.));
@@ -146,6 +150,7 @@ export const pavement=horizon+`
  col+=team*1.25*bikeLight;
  // Sweeping pools from the closest rival headlights.
  for(int i=0;i<3;i++){
+ if(float(i)>=tier+1.)break;
  vec4 l=rivals[i];vec2 q=pos.xz-l.xy;
  float a=dot(q,l.zw),b=dot(q,vec2(-l.w,l.z));
  col+=vec3(.85,.9,1.)*.66*exp(-.052*(a-5.)*(a-5.)-.114*b*b)*length(l.zw);
@@ -197,7 +202,7 @@ function weather(scene){
  }`,fragmentShader:'uniform vec3 color;uniform float opacity;varying float alpha;void main(){gl_FragColor=vec4(color,opacity*alpha);}' }))
  m.frustumCulled=false;m.renderOrder=5;scene.add(m)
  return {
- select(kind){m.visible=kind!=='clear';if(!m.visible)return;const [color,w,h,dx,dy,opacity,n]=data[kind];geo.instanceCount=n;u.size.value.set(w,h);u.flow.value.set(dx,dy);u.color.value=rgb(color);u.opacity.value=opacity},
- update(camera,t,playing){u.t.value=t*(playing?.001:.00042);u.extent.value=playing?40:13}
+ select(kind){m.visible=kind!=='clear';if(!m.visible)return;const [color,w,h,dx,dy,opacity,n]=data[kind];this.total=n;u.size.value.set(w,h);u.flow.value.set(dx,dy);u.color.value=rgb(color);u.opacity.value=opacity},
+ update(camera,t,playing,density){geo.instanceCount=Math.min(1300,Math.floor((this.total||0)*density));u.t.value=t*(playing?.001:.00042);u.extent.value=playing?40:13}
  }
 }
