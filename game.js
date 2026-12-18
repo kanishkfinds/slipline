@@ -1,3 +1,4 @@
+import {platform as portal,track} from './platform.js'
 import {padInput,steering} from './controls.js'
 import {raceRenderer,openStudio,presets} from './engine.js'
 import {cockpit} from './cockpit.js'
@@ -326,6 +327,15 @@ $('#replay').onclick=()=>{
  replaying=true;begin()
 }
 function begin(){
+ running=true;portal('gameplayStart')
+ if(!replaying){
+  if(firstMatch)track('first_match_started')
+  firstMatch=false;track('mode_selected',{mode:g.mode})
+  if(room||socket)track('multiplayer_connected')
+ }
+ $('#config').hidden=!!(room||socket)
+ $('#config').textContent='Pause'
+
  cursor=0;beep=-1
  $('#replay').hidden=!!(room||socket)
  if(!replaying&&!room&&!socket){
@@ -346,9 +356,9 @@ function begin(){
  for(const b of g.bikes)loadBike(b)
  document.body.style.setProperty('--cyan',bikes[id].col)
  shake=until=previousPick=previousScore=0;lastBoard='';floorMat.uniforms.blast.value.z=0;fx.update(2)
- zoom=0;requestedZoom=0;tipUntil=performance.now()+2000
- $('#fppTip').innerHTML='<strong>ZOOM IN TO GO FPP</strong><div>'+(matchMedia('(pointer:coarse)').matches?'Tap <span>+</span> for helmet view':'Scroll up or press <kbd>F</kbd> for helmet view')+'</div>'
- $('#fppTip').hidden=false
+ zoom=0;requestedZoom=0;tipUntil=performance.now()+4200
+ $('#fppTip').textContent=matchMedia('(pointer:coarse)').matches?'Hold Drift and steer. Release for turbo.':'A / D to steer   ·   Ctrl + turn to drift   ·   Shift to boost'
+ $('#fppTip').hidden=!prefs.tips||replaying
  $('#finish').hidden=true;$('#again').disabled=false
  camera.fov=62
 
@@ -359,6 +369,7 @@ function begin(){
  angle=g.bikes[id].a;acc=0;wait=0;display(true)
 }
 function leave(msg=''){
+ stopMatch(false);$('#config').hidden=false;$('#config').textContent='Settings'
  replaying=false;tape=null
  if(room){room.close();room=null}
  countdown=0;lobby.close()
@@ -407,7 +418,7 @@ function refresh(){
  const cpuLabel=choice.bots?choice.bots+' CPU · '+levels[choice.level]:'0 CPU'
  $('#mode').textContent=joining?'Host sets the rules':modes[choice.mode][0]+' · '+formatTime(choice.minutes)+' · '+cpuLabel
  $('#mode').disabled=!!joining
- $('#start').lastChild.textContent=online?joining?'JOIN ROOM':'CREATE ROOM':'START RIDE'
+ $('#start').lastChild.textContent=online?joining?'JOIN ROOM':'CREATE ROOM':'PLAY'
  $('#publicRoom').hidden=!online||location.protocol!=='http:'||!!joining
  $('#room').hidden=!online
  $('#solo').setAttribute('aria-pressed',!online);$('#net').setAttribute('aria-pressed',online)
@@ -553,6 +564,8 @@ function applyKeys(turn=keys&3){
  if(socket?.readyState===1)socket.send(String(keys))
 }
 onkeydown=e=>{
+ if(e.code==='KeyP'&&playing&&!e.repeat){settingsPanel.open?settingsPanel.close():pause();return}
+ if(settingsPanel.open)return
  if(inspecting&&e.code==='Escape')return $('#backBay').click()
  if($('#options').open||lobby.open)return
  if(e.code==='Escape'&&playing)leave()
@@ -578,11 +591,68 @@ for(let b of document.querySelectorAll('[data-k]')){
  b.onlostpointercapture=()=>{b.classList.remove("active");if(+b.dataset.k<=2){if(+b.dataset.k===(touchDir<0?1:2))touchDir=0;applyKeys()}
  else press(+b.dataset.k,false)}
 }
+$('#full').hidden=!document.fullscreenEnabled
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
-$('#sound').onclick=()=>{
- unlock()
- let mute=toggle()
- $('#waves').setAttribute('d',mute?'m17 9 6 6m-6 0 6-6':'M16 8q4 4 0 8m3-11q7 7 0 14')
+const settingsPanel=$('#settings')
+const prefs={tier:-1,master:82,effects:90,music:22,response:100,reduce:matchMedia('(prefers-reduced-motion:reduce)').matches,tips:true}
+try{
+ const data=JSON.parse(localStorage.getItem('slipline.blackout'))
+ for(const k in prefs)if(typeof data?.[k]===typeof prefs[k])prefs[k]=data[k]
+}catch{}
+function saveSettings(){
+ try{localStorage.setItem('slipline.blackout',JSON.stringify(prefs))}catch{}
+}
+for(const [k,label] of Object.entries({master:'Master',music:'Music',effects:'Effects',response:'Touch / stick'})){
+ const row=document.createElement('label')
+ row.innerHTML=label+'<input type="range" min="'+(k==='response'?40:0)+'" max="100"><output></output>'
+ $('#mixers').append(row)
+ const slider=row.querySelector('input')
+ slider.value=prefs[k]
+ slider.oninput=()=>{
+  row.lastChild.value=slider.value
+  prefs[k]=+slider.value;sensitivity=prefs.response/100
+  volume(prefs);saveSettings()
+ }
+ slider.oninput()
+}
+for(const k of ['reduce','tips']){
+ const input=$('#'+k)
+ input.checked=prefs[k]
+ input.onchange=()=>{prefs[k]=input.checked;saveSettings()}
+}
+let running=false,firstMatch=true,paused=false
+function pause(){
+ if(settingsPanel.open||room||socket||inspecting||lobby.open||$('#options').open)return
+ paused=playing
+ if(paused){press(511,false);sound(null);portal('pause')}
+ $('#panelTitle').textContent=paused?'Paused':'Settings'
+ $('#done').textContent=paused?'Resume':'Done'
+ settingsPanel.showModal()
+}
+settingsPanel.onclose=()=>{
+ if(paused){last=performance.now();paused=false;portal('resume')}
+}
+$('#config').onclick=pause
+function mute(value){
+ const muted=toggle(value)
+ $('#sound').setAttribute('aria-pressed',String(muted))
+ $('#waves').setAttribute('d',muted?'m17 9 6 6m-6 0 6-6':'M16 8q4 4 0 8m3-11q7 7 0 14')
+ portal('mute',muted)
+}
+$('#sound').onclick=()=>{unlock();mute()}
+window.Slipline={pause,resume:()=>settingsPanel.close(),mute}
+document.addEventListener('click',e=>{
+ if(e.target.closest('button')&&!e.target.closest('#sound')){unlock();cue()}
+},true)
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){onblur();if(playing&&g.time)pause();sound(null)}
+})
+function stopMatch(completed){
+ if(!running)return
+ running=false;portal('gameplayStop')
+ if(replaying)return
+ track(completed?'match_completed':'match_abandoned',{mode:g.mode})
+ if(completed)portal('adOpportunity','round_end')
 }
 const radar=$('#radar').getContext('2d')
 function rankBikes(list){
@@ -615,7 +685,7 @@ function ui(p){
  const look=$('#look')
  look.hidden=!(replaying||orbit.rear||orbit.pointer!==null)||!!p.dead
  if(!look.hidden)look.textContent=replaying?'REPLAY':orbit.rear?'REAR VIEW':'FREE LOOK'
- $('#fppTip').hidden=!g.time||performance.now()>=tipUntil
+ $('#fppTip').hidden=!prefs.tips||replaying||!g.time||performance.now()>=tipUntil
  $('#hud').classList.toggle('finished',!g.time)
  $('#finish').hidden=!!g.time
  if(!g.time){
@@ -687,6 +757,7 @@ const visibleTrail=[],trailTip=[0,0,0,0]
 const aheadDistance=11
 let last=0,frame=0,previousPick=0,previousScore=0
 function render(t){
+ if(paused){last=t;return}
  if(inspecting&&studioDraw&&!$('#studio').hidden){
   try{studioDraw(selectedBike,t);return}catch{studioDraw=null;$('#studio').hidden=true}
  }
@@ -712,6 +783,7 @@ function render(t){
  if(rig.id!==prior.id||Math.hypot(rig.x-prior.x,rig.z-prior.z)>15)Object.assign(prior,rig)
  acc-=step
  }
+ if(!g.time)stopMatch(true)
  if(!g.time&&room?.host){wait+=dt;if(wait>6)startDuelRound()}
  const alpha=acc/step
  for(const k of rigKeys)drawRig[k]=prior[k]+(rig[k]-prior[k])*alpha
@@ -785,7 +857,7 @@ function render(t){
  }
  sparks.update(g.slow?dt*.5:dt)
  $("#speed").hidden=first&&Math.abs(orbit.yaw)<.7
- $("#rush").hidden=!p.boost||!!p.dead
+ $("#rush").hidden=prefs.reduce||!p.boost||!!p.dead
  const crash=p.dead?Math.min(1,(1.6-p.dead)*2):0
  $("#hud").classList.toggle('crashed',!!p.dead)
  const r=drawRig
@@ -800,13 +872,13 @@ function render(t){
   camera.position.copy(eye)
   angle=pose.a+orbit.yaw
   const pitch=-.135+orbit.pitch+model.rotation.z*.78
-  camera.rotation.set(pitch,-angle,-pose.roll*.66*Math.cos(orbit.yaw),'YXZ')
+  camera.rotation.set(pitch,-angle,-pose.roll*(prefs.reduce?.1:.66)*Math.cos(orbit.yaw),'YXZ')
   camera.fov=74+(r.fov-54)*.55
   shake*=Math.exp(-dt*6)
  }else{
  const wide=p.dead?0:Math.max(0,-zoom),close=p.dead?0:Math.max(0,zoom)
 
- angle=r.heading+crash*.46+orbit.yaw+(replaying?.68*Math.sin(cursor/185)*(1-orbit.mix):0)
+ angle=r.heading+crash*.46+orbit.yaw+(replaying&&!prefs.reduce?.68*Math.sin(cursor/185)*(1-orbit.mix):0)
  const x=Math.sin(angle),z=-Math.cos(angle)
  const free=orbit.mix
  const px=r.x+(pose.x-r.x)*free,pz=r.z+(pose.z-r.z)*free
@@ -819,7 +891,8 @@ function render(t){
  const aim=clearance*(1-free)
  camera.lookAt(px+(x*aheadDistance-z*r.offset)*aim,r.aim+.92-.37*aim,pz+(z*aheadDistance+x*r.offset)*aim)
  shake*=Math.exp(-dt*6)
- camera.rotateZ(-r.bank*(1-free)+shake*(Math.random()-.5)*.25)
+ if(prefs.reduce)shake=0
+ camera.rotateZ(-(prefs.reduce?.18:1)*r.bank*(1-free)+shake*(Math.random()-.5)*.25)
  camera.position.y+=shake*(Math.random()-.5)
  camera.fov=r.fov+wide*21+close*9
  }
@@ -839,3 +912,5 @@ function render(t){
  if(!first&&(!playing||pixelScale>.65))bloom(playing?bikes[watched().id].m:garageBike,camera,!playing)
 }
 choose(selected);bikeSelect(selectedBike);display(false);renderer.setAnimationLoop(render)
+
+portal('loadingComplete');track('game_loaded')

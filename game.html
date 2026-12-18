@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Slipline • Neon Basin</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>Slipline • Neon Basin</title>
 <style>
 #rush{position:absolute;inset:0;box-shadow:inset 0 0 8vw #19e9ff88;background:repeating-conic-gradient(from 20deg at 50% 40%,#75faff66 0deg,transparent .35deg,transparent 9deg,#fff6 9.06deg,transparent 9.2deg,transparent 14deg);mask-image:radial-gradient(ellipse at 50% 40%,transparent 51%,black 90%);animation:rush .34s linear infinite}@keyframes rush{to{transform:scale(1.24);opacity:.4}}
 @font-face{font-family:title;src:url(data:font/woff2;base64,TITLE)}@font-face{font-family:body;src:url(data:font/woff2;base64,BODY)}
@@ -128,18 +128,73 @@ dialog .primary,#copy{background:var(--cyan);color:#080818;font:20px title;text-
 .inspect main,.inspect header,.inspect footer,.inspect #layout,.inspect:before{display:none}
 .inspect #garage{z-index:6;left:50%;top:88%}
 body:not(.menu) #bay{display:none}
-</style>
+header div:after{content:'BLACKOUT';font:11px body;letter-spacing:3px;border-left:1px solid #ffffff60;padding-left:14px;color:#a5f7ff}
+body:not(.menu) header div:after,#layout{display:none}
+header{top:max(4%,env(safe-area-inset-top));left:max(5%,env(safe-area-inset-left));right:max(5%,env(safe-area-inset-right))}
+button{transition:background .16s,border-color .16s;touch-action:manipulation}
+button:focus-visible{outline:2px solid white;outline-offset:2px}
+#picker label{color:#dceaff}#picker label:before{background:var(--cyan);transform:skew(-23deg)}
+#start{clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);border-radius:0;letter-spacing:.09em}
+footer{width:90%;justify-content:flex-start;border-top:1px solid #d0e0ff26;padding-top:1.8vh;letter-spacing:.03em}
+footer div:last-child{margin-left:auto;color:#95a3c9}
+#mode,nav button{border-radius:5px;background-color:#0a1326bf}
+nav button{font-size:clamp(12px,1.34vw,16px);gap:5px;padding-inline:3px}
+#actions{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}
+#fppTip{left:50%;transform:translateX(-50%);right:auto;height:auto;min-height:0;bottom:6%;padding:9px 14px;border:0;border-left:3px solid var(--cyan);background:#070f21cb;font-size:14px;max-width:46%;width:max-content}
+#clock{font-variant-numeric:tabular-nums}
+#hud #power{font-size:13px;color:#caf7ff}
+#radar{border-radius:8px;border:1px solid #b1eaff77}
+#charge{height:7px;transform:skew(-22deg)}
+#settings{touch-action:pan-y}#settings label{margin:10px 0;letter-spacing:1px}
+#settings input{accent-color:var(--cyan);width:auto;margin:0;padding:0;min-height:22px}
+#settings input[type=range]{flex:1;min-width:80px}
+#mixers label{display:grid;grid-template-columns:100px 1fr 32px}
+#settings details{margin:16px 0;font-size:14px;cursor:pointer}
+#settings p{font-size:13px}
+@media(max-width:850px){header div:after,nav svg{display:none}footer div:last-child{display:none}}
+@media(max-width:620px){header div{font-size:0;gap:0}header button{font-size:13px;padding:7px}header{gap:4px}
+body:not(.menu) header div{visibility:hidden}body:not(.menu) #full{display:none}
+body:not(.menu) #sound{position:absolute;left:0}
+#hud #clock{top:10%}#hud #power{top:calc(10% + 26px)}
+#fppTip{bottom:34%;max-width:80%;font-size:12px}}
+@media(max-height:540px){#finish{top:24%;padding:8px}#board .row{padding:3px}#hud.finished #message{top:1%;padding:5px;font-size:16px}#fppTip{display:none}#garage{top:86%}}
+@media(pointer:coarse){#touch{bottom:max(3%,env(safe-area-inset-bottom));left:max(3%,env(safe-area-inset-left));right:max(3%,env(safe-area-inset-right))}
+#touch button{min-width:44px;min-height:44px;background-color:#07102edf}#touch button:nth-child(-n+2){width:12vw;font-size:20px}
+#touch button.active{background:var(--cyan)}
+#picker button,#garage button{min-width:36px;min-height:36px}
+#touch button:last-child{border-color:var(--cyan);color:var(--cyan)}
+#hud.finished ~ #touch{display:none}}
+@media(pointer:coarse) and (max-width:610px){
+#touch{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#touch button,#touch button:nth-child(-n+2){width:100%;height:46px}
+#touch button:nth-child(-n+2){grid-row:2}
+#hud #speed,#hud #score{bottom:calc(115px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+#premise{font-size:14px;margin:0 0 13px}#hint{opacity:.85;margin:8px 0 3px}@media(max-height:710px){#hint{display:none}}@media(max-height:480px){#premise{display:none}}</style>
 <canvas hidden id="studio"></canvas><button hidden id="backBay">Back to grid</button>
 <canvas id="world"></canvas>
 <header><div><svg viewBox="0 0 42 28"><path d="M0 26 14 2h8L8 26zm12 0L26 2h8L20 26zm12 0 10-17h8L32 26z"/></svg>SLIPLINE</div>
 <span id="zoomPad"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button></span>
-<button id="bay">Garage</button><button id="home" aria-label="Leave race" hidden>Exit</button>
+<button id="bay">Garage</button><button id="config">Settings</button><button id="home" aria-label="Leave race" hidden>Exit</button>
 <button id="sound" aria-label="Toggle audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
 <button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></header>
-<main><div id="picker"><label></label><button id="prev" aria-label="Previous arena">‹</button><button id="next" aria-label="Next arena">›</button></div><h1>NEON <br><span>BASIN</span></h1><div id="hint"></div><button id="mode">Timed · 3 minutes　⇄</button>
-<nav><button id="solo" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2q0-6 8-6t8 6v2"/></svg>Solo</button><button id="net" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2q0-6 7-6t7 6v2M16 3q7 4 0 8m1 3q5 0 5 7"/></svg>Online</button></nav>
+<main><div id="picker"><label></label><button id="prev" aria-label="Previous arena">‹</button><button id="next" aria-label="Next arena">›</button></div><h1>NEON <br><span>BASIN</span></h1><div id="hint"></div><div id="premise">Cut off rivals with your light trail.</div><button id="mode">Timed · 3 minutes　⇄</button>
+<nav><button id="solo" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2q0-6 8-6t8 6v2"/></svg>Quick play</button><button id="net" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2q0-6 7-6t7 6v2M16 3q7 4 0 8m1 3q5 0 5 7"/></svg>Multiplayer</button></nav>
 <input hidden id="room" placeholder="Room code, link, or blank to host" autocapitalize="characters" autocomplete="off" aria-label="Room code">
-<button id="start"><svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M5 2 22 12 5 22Z"/></svg>START RIDE</button><div id="note" role="status"></div><button id="publicRoom" hidden>Local server · 10 seats</button></main>
+<button id="start"><svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M5 2 22 12 5 22Z"/></svg>PLAY</button><div id="note" role="status"></div><button id="publicRoom" hidden>Local server · 10 seats</button></main>
+<dialog id="settings"><form method="dialog">
+<small>SLIPLINE / BLACKOUT</small><h2 id="panelTitle">Settings</h2>
+<label for="tier">Graphics</label>
+<select id="tier"><option value="-1">Automatic</option><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Ultra</option></select>
+<div id="mixers"></div>
+<label><input id="reduce" type="checkbox"> Reduce camera motion</label>
+<label><input id="tips" type="checkbox"> Show riding tips</label>
+<details><summary>Controls</summary>
+<p>Steer A/D · Throttle W · Brake S · Stop B · Boost Shift · Jump Space · Slow time E · Drift Ctrl + turn. Release drift when charged for turbo.</p>
+<p>Drag to look · Scroll to zoom · Helmet F · View C · Rear Q · Pause P (solo)</p>
+<p>Gamepad — left stick or D-pad to steer, RT throttle, LT stop, A boost, B brake, X drift, Y jump, LB slow time.</p>
+</details><button class="primary" id="done">Done</button>
+</form></dialog>
 <dialog id="options">
  <form method="dialog">
   <small>MATCH SETUP</small><h2>Race rules</h2>
@@ -159,7 +214,7 @@ body:not(.menu) #bay{display:none}
  <button id="copy">Copy invite link</button>
  <button id="cancel">Leave room</button>
 </dialog>
-<canvas id="layout" width="240" height="240" aria-label="Arena plan"></canvas><div id="garage"><button id="leftBike" aria-label="Previous bike"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><div aria-live="polite"><div id="bikeName"></div><small id="className"></small></div><button id="rightBike" aria-label="Next bike"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button></div><footer><div><kbd>A</kbd><kbd>D</kbd> Steer</div><div><kbd>W</kbd> Gas</div><div><kbd>S</kbd> Brake</div><div><kbd>Ctrl</kbd>+<kbd>A</kbd>/<kbd>D</kbd> Drift</div><div><kbd>B</kbd> Stop</div><div><kbd>Shift</kbd> Boost</div><div><kbd>Space</kbd> Jump</div><div><kbd>E</kbd> Slow motion</div><div><kbd>C</kbd> View</div><div><kbd>Q</kbd> Rear</div><div>Drag to look · Scroll to zoom</div><div><kbd>F</kbd> Helmet</div></footer>
+<canvas id="layout" width="240" height="240" aria-label="Arena plan"></canvas><div id="garage"><button id="leftBike" aria-label="Previous bike"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><div aria-live="polite"><div id="bikeName"></div><small id="className"></small></div><button id="rightBike" aria-label="Next bike"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button></div><footer><div><kbd>A</kbd> <kbd>D</kbd> Steer</div><div><kbd>Ctrl</kbd> Drift</div><div><kbd>Shift</kbd> Boost</div><div><kbd>Space</kbd> Jump</div><div><kbd>P</kbd> Pause</div><div>Drag to rotate　 /　 Scroll to zoom in a race</div></footer>
 <section id="hud" hidden><div id="rush" hidden></div><div id="power"></div><div id="look" hidden></div><div id="clock"></div><div id="score"><canvas id="radar" width="280" height="280"></canvas><div id="stats"></div></div><div id="speed"><b></b> KM/H<div id="charge"></div><span>BOOST</span>　<small id="jump"></small></div><div id="message"></div><div id="fppTip" hidden>Scroll up or press <kbd>F</kbd> to zoom in to FPP</div><div id="finish" hidden><div id="board"></div><div id="actions"><button id="again">Rematch</button><button id="replay">Replay</button><button id="toMenu">Menu</button></div></div></section>
 <div id="touch" hidden><button data-k="1">◀</button><button data-k="2">▶</button><button data-k="256">Drift</button><button data-k="8">Brake</button><button data-k="128">Stop</button><button data-k="64">Slow</button><button data-k="16">Jump</button><button data-k="4">Boost</button></div>
 <script>/*game*/</script></html>
