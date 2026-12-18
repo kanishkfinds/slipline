@@ -1,6 +1,8 @@
 # Slipline 0.9
 
-Open [index.html](./index.html) in a WebGL 2 browser for offline solo play. Everything needed for a solo match is embedded in this file.
+**Play online:** https://kanishkfinds.github.io/slipline/
+
+Or open [index.html](./index.html) in a WebGL 2 browser for offline solo play. Everything needed for a solo match is embedded in this file.
 
 ## Online 1v1 & GitHub Pages
 
