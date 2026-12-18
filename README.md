@@ -42,7 +42,7 @@ Scroll up to move closer and enter helmet view at maximum zoom. Scroll down for 
 
 The default chase view follows the bike through a turn with a delayed bank. Tap to change lines, hold to carve a wider arc at speed, and brake before tighter bends. Boost pulls the camera back and opens the field of view.
 
-- Steer with A/D or arrows. W accelerates. S or Down brakes to a rolling 32 km/h for tight turns. Hold Z, X, or Ctrl while steering to drift with fiery tire sparks and steam, charging a mini-turbo boost on release. Hold B to stop completely and trigger a stall explosion. On touch screens use Drift, Brake and Stop.
+- Steer with A/D or arrows. W accelerates. S or Down brakes to a rolling 32 km/h for tight turns. Hold Ctrl + A to drift left or Ctrl + D to drift right with fiery tire sparks and steam, charging a mini-turbo boost on release. Hold B to stop completely and trigger a stall explosion. On touch screens use Drift, Brake and Stop.
 - Shift boosts. Space jumps. E slows the whole arena for 2.6 seconds with a 17-second cooldown. Touch controls appear on coarse pointers.
 - Gold diamonds refill boost, mint resets jump and purple resets slow motion. Diamonds return after 12 simulation seconds.
 - Escape exits. The speaker toggles synthesized sound. The engine, air rush, tire scrub, landings and passing rivals react to speed and movement.

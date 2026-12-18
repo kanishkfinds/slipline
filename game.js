@@ -510,7 +510,7 @@ function sync(data){
  Object.assign(p,b)
  })
 }
-const codes={KeyB:128,KeyE:64,KeyA:1,ArrowLeft:1,KeyD:2,ArrowRight:2,ShiftLeft:4,ShiftRight:4,KeyS:8,ArrowDown:8,Space:16,KeyW:32,ArrowUp:32,KeyZ:256,KeyX:256,ControlLeft:256,ControlRight:256}
+const codes={KeyB:128,KeyE:64,KeyA:1,ArrowLeft:1,KeyD:2,ArrowRight:2,ShiftLeft:4,ShiftRight:4,KeyS:8,ArrowDown:8,Space:16,KeyW:32,ArrowUp:32,ControlLeft:256,ControlRight:256}
 function press(k,on){
  keys=on?keys|k:keys&~k
  if(room&&!room.host)room.send(keys)
@@ -530,9 +530,10 @@ onkeydown=e=>{
  if(e.code==='KeyF'&&!e.repeat)requestedZoom=requestedZoom>.95?0:1
  if(e.code==='Equal'||e.code==='NumpadAdd')adjustZoom(.2)
  if(e.code==='Minus'||e.code==='NumpadSubtract')adjustZoom(-.2)
+ if(e.ctrlKey&&!(keys&256))press(256,true)
  if(codes[e.code]){e.preventDefault();if(!e.repeat)press(codes[e.code],true)}
 }
-onkeyup=e=>{if(e.code==='KeyQ')orbit.rear=false;if(codes[e.code])press(codes[e.code],false)}
+onkeyup=e=>{if(e.code==='KeyQ')orbit.rear=false;if(codes[e.code])press(codes[e.code],false);if(!e.ctrlKey&&(keys&256))press(256,false)}
 onblur=()=>{press(511,false);orbit.reset()}
 for(let b of document.querySelectorAll('[data-k]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);b.classList.add("active");press(+b.dataset.k,true)}
