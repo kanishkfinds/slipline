@@ -15,7 +15,7 @@ const settings=[
  ['#fff3dc','#a9dcff','#8cb1c9','#72757c',.3,'pollen'],
  ['#ff7844','#fc3225','#502530','#322932',.27,'embers'],
  ['#c7cfff','#ff90b9','#6b6381','#685f71',.07,'clear'],
- ['#8896ff','#496beb','#10152e','#646780',.08,'clear']
+ ['#8896ff','#496beb','#10152e','#434967',.14,'mist']
 ]
 const loader=new T.TextureLoader()
 const skies=[east,west,dusk].map(url=>loader.load(url)),asphalt=loader.load(road)
@@ -172,6 +172,7 @@ function weather(scene){
  const data={
  petals:[0xffadc9,.11,.09,1.35,1.07,.96,740],rain:[0xc0e7ff,.013,.54,.9,16,.43,1300],
  dust:[0xffc07d,.048,.026,4,.35,.54,530],snow:[0xd9efff,.063,.064,.48,1.45,.8,930],
+ mist:[0xc0daff,.48,.23,.47,-.32,.068,125],
  gold:[0xffce77,.04,.034,.44,.22,.84,310],stars:[0xffefbc,.031,.031,0,-.4,.75,290],
  pollen:[0xffffc1,.04,.031,.57,.22,.81,300],embers:[0xff6835,.066,.056,.86,-1.4,.94,700]
  }

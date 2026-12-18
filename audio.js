@@ -1,6 +1,6 @@
 // Lightweight procedural effects. No audio files or network fetches.
 let ctx,master,motor,whine,rev,wind,noise,prev={},muted=false
-let tread,turbine,bass,passing,pan,passLevel,rush
+let ambience,tread,turbine,bass,passing,pan,passLevel,rush
 function filteredNoise(type,freq,q){
  const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),level=ctx.createGain()
  src.buffer=noise;src.loop=true
@@ -27,6 +27,7 @@ export function unlock(){
  const o=ctx.createOscillator();o.type=type;o.connect(rev);o.start();return o
  }
  motor=loop('triangle');whine=loop('sine');bass=loop('sine')
+ ambience=filteredNoise('bandpass',500,.6)
  wind=filteredNoise('lowpass',900,.5)
  tread=filteredNoise('bandpass',1650,2.8)
  rush=filteredNoise('bandpass',420,.8)
@@ -58,13 +59,15 @@ export function burstSound(distance){
  tone(185,27,.78,.88*v,'triangle');tone(7000,90,.98,.8*v,'noise');tone(82,30,.65,.42*v,'sine',.06)
  for(let i=0;i<5;i++)tone(1600+500*i,120,.13,v*.15,'noise',.04*i)
 }
-export function sound(p,slow,time,helmet=false,rival=null,heading=0,victory=false){
+export function sound(p,slow,time,helmet=false,rival=null,heading=0,victory=false,world=-1){
  if(!ctx)return
  let t=ctx.currentTime,alive=p&&!p.dead&&time>0
  const set=(param,value,tau=.055)=>param.setTargetAtTime(value,t,tau)
  const speed=alive?p.v/73:0,rate=slow?.61:1
  const slip=alive&&!p.air?Math.min(1,Math.abs(p.slip)*5+p.pressure*.78+p.compression*.6+(p.drift?.45:0)):0
  set(rev.gain,alive?(helmet?.064:.049)*(p.boost?1.22:1):0,.034)
+ set(ambience.level.gain,alive?(world===1?.064:world===9?.095:.035)*(helmet?.55:1):0,.19)
+ set(ambience.filter.frequency,world===1?3700:world===9?148:world===2?640:900,.24)
  set(wind.level.gain,speed*speed*(helmet?.38:.28))
  set(wind.filter.frequency,(430+speed*1370)*rate)
  set(tread.level.gain,alive&&!p.air?(.028+slip*.48)*Math.sqrt(speed):0,.025)

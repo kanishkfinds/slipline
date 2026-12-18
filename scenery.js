@@ -135,8 +135,8 @@ export function scenery(root,index,height){
  }
  if(index===2){
   for(let i=0;i<62;i++){
-   const a=i*2.4,r=720+rand()*130,h=90+rand()*180
-   part('rock',i%2?0xb66344:0x783c30,Math.sin(a)*r,h*.27,Math.cos(a)*r,90,h,100,.13,a)
+   const a=i*2.4,r=690+rand()*130,h=38+rand()*108
+   part('cone',i%2?0xb66344:0x783c30,Math.sin(a)*r,h*.18,Math.cos(a)*r,125,h,105,.21,a)
   }
   for(let [x,z] of blocks)for(const side of [-1,1]){
    box(0x532d28,x,18,z+side*149,9,36,13)
@@ -168,6 +168,34 @@ export function scenery(root,index,height){
  landmark(x,-2,z,1.3+rand()*2)
  }
  for(let [x,z,w] of gates)gate(x,height(x,z),z,w)
+ // All of the LED bands share one atlas, one offset and one draw.
+ let banner
+ if(index===9||index===11){
+  const factory=index===11
+  const sheet=document.createElement('canvas')
+  sheet.width=1024;sheet.height=128
+  const c=sheet.getContext('2d')
+  c.fillStyle='#090c19';c.fillRect(0,0,1024,128)
+  c.font='italic 900 88px sans-serif';c.textBaseline='middle'
+  c.fillStyle=factory?'#ff9b30':'#85faff'
+  c.fillText(factory?'B–04   /   CAUTION':'VOLT   //   RACING',26,68,810)
+  c.transform(1,0,-.4,1,0,0)
+  for(let x=897;x<1050;x+=47)c.fillRect(x,8,28,112)
+  banner=new T.CanvasTexture(sheet)
+  banner.colorSpace=T.SRGBColorSpace;banner.wrapS=T.RepeatWrapping
+  const panels=new T.InstancedMesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:banner}),factory?48:blocks.length*4)
+  let slot=0
+  for(let i=0;i<4;i++){
+   const a=i*Math.PI*.5,u=Math.sin(a),v=Math.cos(a)
+   const row=factory?Array.from({length:12},(_,j)=>[(j-5.5)*72*v-448*u,(5.5-j)*72*u-448*v,0]):blocks
+   for(const [x,z,w] of row){
+    matrix.position.set(x+u*(w*.5+.22),factory?16:height(x,z)+4.63,z+v*(w*.5+.22))
+    matrix.rotation.set(0,a,0);matrix.scale.set(factory?52:24,factory?6.5:3,1)
+    matrix.updateMatrix();panels.setMatrixAt(slot++,matrix.matrix)
+   }
+  }
+  group.add(panels)
+ }
  for(let {shape,lit,items} of batches.values()){
  const geometry=(shape==='box'||shape==='tower')?new T.BoxGeometry():shape==='leaf'?new T.IcosahedronGeometry(1,0):shape==='cone'?new T.ConeGeometry(1,1,8):new T.CylinderGeometry(shape==='rock'?1:.86,1,1,7)
  const mesh=new T.InstancedMesh(geometry,lit?new T.MeshBasicMaterial():new T.MeshLambertMaterial({flatShading:true}),items.length)
@@ -186,5 +214,8 @@ export function scenery(root,index,height){
  items.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color)})
  group.add(mesh)
  }
- return ()=>{root.remove(group);for(let m of group.children){m.dispose();m.geometry.dispose();m.material.dispose()}}
+ return {
+ update(t){if(banner)banner.offset.x=t*(index===11?.000028:.00012)%1},
+ dispose(){banner?.dispose();root.remove(group);for(let m of group.children){m.dispose();m.geometry.dispose();m.material.dispose()}}
+}
 }

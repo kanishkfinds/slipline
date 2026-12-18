@@ -1,3 +1,4 @@
+import {track} from './platform.js'
 import {WebGLRenderer} from 'three'
 export const presets=[
  [.63,520000,35,.3,512],
@@ -7,6 +8,7 @@ export const presets=[
 ]
 export function raceRenderer(canvas){
  if(!canvas.getContext('webgl2',{alpha:true,antialias:true})){
+  track("loading_failure",{stage:"webgl2"})
   document.body.textContent='WebGL 2 is required. Enable hardware acceleration and reload.'
   throw Error('No WebGL 2')
  }
@@ -18,7 +20,14 @@ let inspect,failed=false
 export async function openStudio(canvas){
  if(!navigator.gpu||failed||location.protocol==='file:')return null
  try{
-  if(!inspect)inspect=await (await import('./studio.mjs')).studio(canvas)
-  return inspect
- }catch(e){failed=true;console.warn('Using WebGL garage',e);return null}
+  if(!inspect){
+  const adapter=await navigator.gpu.requestAdapter()
+  if(!adapter||adapter.info?.isFallbackAdapter||adapter.isFallbackAdapter){
+   failed=true
+   return null
+  }
+  inspect=import('./studio.mjs').then(module=>module.studio(canvas))
+ }
+  return await inspect
+ }catch(e){track('loading_failure',{stage:'garage'});failed=true;console.warn('Using WebGL garage',e);return null}
 }

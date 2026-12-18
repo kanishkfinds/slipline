@@ -2,6 +2,24 @@ import * as T from 'three'
 import {polish} from './polish.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
+// Shared, seamless 2-over-2 twill. Green doubles as the roughness channel.
+let twill
+function weave(){
+ if(twill)return twill
+ const pixels=new Uint8Array(64*64*4)
+ for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+  const i=4*(x+y*64),warp=((x>>3)+(y>>3))%4<2
+  const f=Math.sin(((warp?x:y)+.5)*Math.PI/4)
+  pixels[i]=128+(warp?f*12:0)
+  pixels[i+1]=128+(warp?0:f*12)
+  pixels[i+2]=254;pixels[i+3]=255
+ }
+ twill=new T.DataTexture(pixels,64,64)
+ twill.wrapS=twill.wrapT=T.RepeatWrapping;twill.repeat.set(15,9)
+ twill.generateMipmaps=true;twill.minFilter=T.LinearMipmapLinearFilter;twill.magFilter=T.LinearFilter
+ twill.needsUpdate=true
+ return twill
+}
 export const rides=[
  ['Phantom','Carbon hyperbike','#37edff'],
  ['Inferno','Heavy interceptor','#ff752f'],
@@ -19,6 +37,10 @@ export function racer(color,detail=true,kind=0,uniforms){
  if(detail){
   chrome.metalness=.86;chrome.roughness=.24;glass.metalness=.76
   paint.roughness=ring?.69:.24
+  if(vector){
+   shell.normalMap=weave();shell.normalScale.set(.38,.38)
+   shell.roughnessMap=twill;shell.roughness=.78
+  }
   rubber.roughness=.87
  }
  if(detail&&uniforms){
@@ -53,7 +75,7 @@ export function racer(color,detail=true,kind=0,uniforms){
  let pos=[],idx=[],uv=[]
  for(let [i,[x,y,h,w]] of rows.entries())for(let j=0;j<n;j++){
  let a=(j+.5)*2*Math.PI/n,k=i*n+j,l=i*n+(j+1)%n
- pos.push(x-(vertical?h*Math.cos(a):0),y+(vertical?0:h*Math.cos(a)),w*Math.sin(a));uv.push(0,0)
+ pos.push(x-(vertical?h*Math.cos(a):0),y+(vertical?0:h*Math.cos(a)),w*Math.sin(a));uv.push(i/(rows.length-1),j/n)
  if(i)idx.push(k-n,l-n,k,k,l-n,l)
  }
  let g=new T.BufferGeometry()

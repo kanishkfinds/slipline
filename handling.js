@@ -129,10 +129,10 @@ export function follow(r,p,dt,view,height,slow){
    r[key]=reset?target:r[key]+(target-r[key])*ease(rate,dt)
  }
  track('bank',clamp(r.orbit*p.v*.0039,-.19,.19),2.3)
- track('offset',clamp(r.orbit*.92+p.yaw*.38,-1.8,1.8),4.6)
+ track('offset',clamp(r.orbit*.92+p.yaw*.38+p.slip*1.4,-1.8,1.8),4.6)
  track('back',p.dead?8:[6.56,5.08,8.5][view]+.48*speed+.24*rush-p.pressure*.35,4)
  track('lift',p.dead?4.7:[2.86,2.1,5.3][view]+.14*p.pressure-.28*speed-.18*(p.compression||0),6)
  track('base',y,15)
  track('aim',y+rise*.38*Math.exp(-p.air)-Math.min(1.6,p.air*.15),11)
- track('fov',p.dead?71:slow?48:47+speed*19+5*rush+(p.boost?2:0),4.6)
+ track('fov',p.dead?71:slow?48:47+speed*19+5*rush+(p.boost?2:0)-p.pressure*2.4,4.6)
 }

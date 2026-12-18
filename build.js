@@ -1,6 +1,6 @@
 import {build} from 'esbuild'
 import fs from 'node:fs'
-let js=(await build({loader:{".webp":"dataurl"},entryPoints:['game.js'],bundle:true,minify:true,write:false})).outputFiles[0].text
+let js=(await build({loader:{".webp":"dataurl"},entryPoints:['game.js'],external:['./studio.mjs'],bundle:true,minify:true,write:false})).outputFiles[0].text
 let html=fs.readFileSync('game.html','utf8')
 for(let [key,font] of [['TITLE','barlow-condensed-latin-900-italic'],['BODY','barlow-latin-700-normal']]){
  const dir=font.split('-latin')[0]
@@ -12,3 +12,5 @@ fs.appendFileSync('index.html','\n<!--\n'+licenses.replaceAll('--','—')+'\n-->
 await build({entryPoints:['studio.js'],bundle:true,minify:true,format:'esm',outfile:'studio.mjs',plugins:[{name:'gpu',setup(b){
  b.onResolve({filter:/^three$/},()=>({path:process.cwd()+'/node_modules/three/build/three.webgpu.js'}))
 }}]})
+// A repeated build must not inline a previously generated garage in the race bundle.
+if(!js.includes('import("./studio.mjs")'))throw Error('Garage must stay external')

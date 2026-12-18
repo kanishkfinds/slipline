@@ -119,9 +119,11 @@ function lights(m,col){
  for(let x of [-1,1])flare(m,col,x,.02,0,1.68,1.17,.52,true)
 }
 
+// Long Walls keeps 14 seconds at 20 samples/s, plus the interpolated tip.
+const trailCapacity=288
 function ribbon(color){
- let geo=new T.BufferGeometry(),points=new Float32Array(160*4*3),uv=[],indices=[]
- for(let i=0;i<160;i++){
+ let geo=new T.BufferGeometry(),points=new Float32Array(trailCapacity*4*3),uv=[],indices=[]
+ for(let i=0;i<trailCapacity;i++){
  for(let y of [0,.07,.94,1])uv.push(0,y)
  for(let j=0;j<3&&i;j++){let k=i*4+j;indices.push(k-4,k,k+1,k-4,k+1,k-3)}
  }
@@ -154,7 +156,7 @@ function ribbon(color){
  }
  return m
 }
-const trailHeights=new Float32Array(160)
+const trailHeights=new Float32Array(trailCapacity)
 const streak=ribbon(colors[0])
 streak.draw([[-17,0,6,0],[-1.24,0,0,0]],0)
 streak.scale.y=.765
@@ -206,8 +208,8 @@ canvas.onlostpointercapture=e=>{drag=null;orbit.release(e.pointerId)}
 
 // A horizontal strip keeps the light wall visible from directly behind.
 function wake(color){
- const geo=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(160*6),3),uv=new T.BufferAttribute(new Float32Array(160*4),2),indices=[]
- for(let k=2;k<320;k+=2)indices.push(k-2,k-1,k,k-1,k+1,k)
+ const geo=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(trailCapacity*6),3),uv=new T.BufferAttribute(new Float32Array(trailCapacity*4),2),indices=[]
+ for(let k=2;k<trailCapacity*2;k+=2)indices.push(k-2,k-1,k,k-1,k+1,k)
  geo.setIndex(indices);geo.setAttribute('position',pos);geo.setAttribute('uv',uv)
  const m=new T.Mesh(geo,new T.ShaderMaterial({
  uniforms:{tint:{value:new T.Color(color)},now:{value:0},life:{value:7}},transparent:true,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false,
@@ -618,7 +620,7 @@ for(let b of document.querySelectorAll('[data-k]')){
 $('#full').hidden=!document.fullscreenEnabled
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 const settingsPanel=$('#settings')
-const prefs={tier:-1,master:82,effects:90,music:22,response:100,reduce:matchMedia('(prefers-reduced-motion:reduce)').matches,tips:true}
+const prefs={tier:-1,master:82,effects:90,music:22,exposure:100,response:100,reduce:matchMedia('(prefers-reduced-motion:reduce)').matches,tips:true}
 try{
  const data=JSON.parse(localStorage.getItem('slipline.blackout'))
  for(const k in prefs)if(typeof data?.[k]===typeof prefs[k])prefs[k]=data[k]
@@ -626,15 +628,16 @@ try{
 function saveSettings(){
  try{localStorage.setItem('slipline.blackout',JSON.stringify(prefs))}catch{}
 }
-for(const [k,label] of Object.entries({master:'Master',music:'Music',effects:'Effects',response:'Touch / stick'})){
+for(const [k,label] of Object.entries({master:'Master',music:'Music',effects:'Effects',exposure:'Bike light',response:'Touch / stick'})){
  const row=document.createElement('label')
- row.innerHTML=label+'<input type="range" min="'+(k==='response'?40:0)+'" max="100"><output></output>'
+ row.innerHTML=label+'<input type="range" min="'+(k==='response'||k==='exposure'?40:0)+'" max="'+(k==='exposure'?160:100)+'"><output></output>'
  $('#mixers').append(row)
  const slider=row.querySelector('input')
  slider.value=prefs[k]
  slider.oninput=()=>{
   row.lastChild.value=slider.value
   prefs[k]=+slider.value;sensitivity=prefs.response/100
+  renderer.toneMappingExposure=prefs.exposure/100
   volume(prefs);saveSettings()
  }
  slider.oninput()
@@ -784,7 +787,7 @@ function render(t){
  if(!playing&&!inspecting&&t-last<30)return
  if(paused||document.hidden&&!socket&&!room){last=t;return}
  if(inspecting&&studioDraw&&!$('#studio').hidden){
-  try{studioDraw(selectedBike,t);return}catch{studioDraw=null;$('#studio').hidden=true}
+  try{studioDraw(selectedBike,t,prefs.reduce,prefs.exposure/100);return}catch{track('loading_failure',{stage:'studio_draw'});studioDraw=null;$('#studio').hidden=true}
  }
  let dt=Math.min(.12,(t-last)/1000);last=t;quality(dt)
  if(!playing)sound(null)
@@ -820,7 +823,7 @@ function render(t){
  const nearest=g.bikes.filter(b=>b!==p&&!b.dead).sort((a,b)=>((a.x-p.x)**2+(a.z-p.z)**2)-((b.x-p.x)**2+(b.z-p.z)**2))
  if(countdown>0&&beep!==Math.ceil(countdown)){beep=Math.ceil(countdown);cue(2)}
  if(!countdown&&beep>0){beep=0;cue(1)}
- sound(p,g.slow,g.time,first,nearest[0],angle,!g.time&&rankBikes(g.bikes)[0]===me)
+ sound(p,g.slow,g.time,first,nearest[0],angle,!g.time&&rankBikes(g.bikes)[0]===me,maps[selected].world)
  floorMat.uniforms.rivals.value.forEach((u,i)=>{
  const b=nearest[i]
  if(b)u.set(b.x,b.z,Math.sin(b.a),-Math.cos(b.a))
@@ -874,7 +877,7 @@ function render(t){
  const tx=v.x-dx*1.04,tz=v.z-dz*1.04
  let end=path.length
  while(end&&(path[end-1][0]-tx)*dx+(path[end-1][1]-tz)*dz>0)end--
- for(let i=0;i<end;i++)visibleTrail.push(path[i])
+ for(let i=Math.max(0,end-trailCapacity+1);i<end;i++)visibleTrail.push(path[i])
  trailTip[0]=tx;trailTip[1]=tz;trailTip[2]=g.time;trailTip[3]=b.boost?1:0
  visibleTrail.push(trailTip)
  }
@@ -882,7 +885,9 @@ function render(t){
  }
  sparks.update(g.slow?dt*.5:dt)
  $("#speed").hidden=first&&Math.abs(orbit.yaw)<.7
- $("#rush").hidden=prefs.reduce||!p.boost||!!p.dead
+ const rush=$('#rush')
+ rush.hidden=prefs.reduce||!!p.dead||p.v<45
+ if(!rush.hidden)rush.style.opacity=String(Math.min(.78,(p.v-45)/32))
  const crash=p.dead?Math.min(1,(1.6-p.dead)*2):0
  $("#hud").classList.toggle('crashed',!!p.dead)
  const r=drawRig
@@ -898,7 +903,7 @@ function render(t){
   angle=pose.a+orbit.yaw
   const pitch=-.135+orbit.pitch+model.rotation.z*.78
   camera.rotation.set(pitch,-angle,-pose.roll*(prefs.reduce?.1:.66)*Math.cos(orbit.yaw),'YXZ')
-  camera.fov=74+(r.fov-54)*.55
+  camera.fov=74+(r.fov-54)*(prefs.reduce?.12:.55)
   shake*=Math.exp(-dt*6)
  }else{
  const wide=p.dead?0:Math.max(0,-zoom),close=p.dead?0:Math.max(0,zoom)
@@ -919,12 +924,13 @@ function render(t){
  if(prefs.reduce)shake=0
  camera.rotateZ(-(prefs.reduce?.18:1)*r.bank*(1-free)+shake*(Math.random()-.5)*.25)
  camera.position.y+=shake*(Math.random()-.5)
- camera.fov=r.fov+wide*21+close*9
+ camera.fov=(prefs.reduce?56+(r.fov-56)*.22:r.fov)+wide*21+close*9
  }
  camera.updateProjectionMatrix()
  if(frame++%2===0||!g.time)ui(me)
  }else{
  streak.material.uniforms.time.value=t*.001
+ if(inspecting&&drag===null&&!prefs.reduce)garageYaw+=dt*.19
  hero.rotation.y=garageYaw
  garageBike.userData.pose(0,false,t)
  floorMat.uniforms.heroAxis.value.set(Math.cos(garageYaw),Math.sin(garageYaw),canvas.width)

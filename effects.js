@@ -4,7 +4,7 @@ import {scenery} from './scenery.js'
 export const itemColors=['#ffbc28','#45ffdb','#d389ff']
 export function terrainProps(root,g,height){
  const temp=new T.Group();root.add(temp)
- const disposeScene=scenery(root,g.map,height)
+ const landmarks=scenery(root,g.map,height)
  const obj=new T.Object3D()
  const gem=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial(),g.items.length)
  const ring=new T.InstancedMesh(new T.TorusGeometry(3.7,.11,6,28),new T.MeshBasicMaterial(),g.items.length)
@@ -15,6 +15,7 @@ export function terrainProps(root,g,height){
  })
  return {
  update(t){
+ landmarks.update(t)
  g.items.forEach(({x,z,cd},i)=>{
  let y=height(x,z),s=cd?0:1
  obj.position.set(x,y+2.6+.5*Math.sin(t*.003+i),z);obj.rotation.set(.2,t*.002,0);obj.scale.set(s,1.96*s,s);obj.updateMatrix();gem.setMatrixAt(i,obj.matrix)
@@ -22,7 +23,7 @@ export function terrainProps(root,g,height){
  })
  gem.instanceMatrix.needsUpdate=ring.instanceMatrix.needsUpdate=true
  },
- dispose(){disposeScene();root.remove(temp);for(let m of temp.children){m.dispose();m.geometry.dispose();m.material.dispose()}}
+ dispose(){landmarks.dispose();root.remove(temp);for(let m of temp.children){m.dispose();m.geometry.dispose();m.material.dispose()}}
  }
 }
 export function explosions(root,flare){
