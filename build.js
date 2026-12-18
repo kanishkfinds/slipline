@@ -9,3 +9,6 @@ for(let [key,font] of [['TITLE','barlow-condensed-latin-900-italic'],['BODY','ba
 fs.writeFileSync('index.html',html.replace('/*game*/',()=>js))
 const licenses=['three','@fontsource/barlow','@fontsource/barlow-condensed','peerjs','@msgpack/msgpack','peerjs-js-binarypack','eventemitter3','webrtc-adapter','sdp'].map(pkg=>pkg+'\n'+fs.readFileSync('node_modules/'+pkg+'/LICENSE'+(pkg==='webrtc-adapter'?'.md':''),'utf8')).join('\n\n')
 fs.appendFileSync('index.html','\n<!--\n'+licenses.replaceAll('--','—')+'\n-->')
+await build({entryPoints:['studio.js'],bundle:true,minify:true,format:'esm',outfile:'studio.mjs',plugins:[{name:'gpu',setup(b){
+ b.onResolve({filter:/^three$/},()=>({path:process.cwd()+'/node_modules/three/build/three.webgpu.js'}))
+}}]})

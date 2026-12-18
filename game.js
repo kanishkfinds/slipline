@@ -1,3 +1,4 @@
+import {raceRenderer,openStudio,presets} from './engine.js'
 import {cockpit} from './cockpit.js'
 import {modes,times,levels,botStyles,formatTime} from './rules.js'
 import {openRoom,roomCode} from './rooms.js'
@@ -14,7 +15,7 @@ import {bikeBloom} from './glow.js'
 import {world,pavement} from './worlds.js'
 import {racer,rides,distantRacer} from './model.js'
 const $=s=>document.querySelector(s),scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.08,1500)
-const renderer=new T.WebGLRenderer({canvas:$('#world'),alpha:true,antialias:true})
+const renderer=raceRenderer($('#world'))
 const bloom=bikeBloom(renderer)
 const arena=new T.Group(),hero=new T.Group()
 scene.add(hero,arena)
@@ -276,9 +277,19 @@ function size(){
  let d=mobile?Math.max(7.6,6.1/camera.aspect):Math.max(6.02,9.15/camera.aspect)
  camera.position.set(-d*.54,1+d*(mobile?.078:.135),d*.842)
  camera.lookAt(0,1,0)
- camera.setViewOffset(innerWidth,innerHeight,mobile?0:-innerWidth*.176,innerHeight*(mobile?.193:.025),innerWidth,innerHeight)
+ if(!inspecting)camera.setViewOffset(innerWidth,innerHeight,mobile?0:-innerWidth*.176,innerHeight*(mobile?.193:.025),innerWidth,innerHeight)
  }
  camera.updateProjectionMatrix()
+}
+let inspecting=false,studioDraw=null
+$('#bay').onclick=async()=>{
+ inspecting=true;$('#backBay').hidden=false;document.body.classList.add('inspect');size()
+ const draw=await openStudio($('#studio'))
+ if(inspecting&&draw){studioDraw=draw;$('#studio').hidden=false}
+}
+$('#backBay').onclick=()=>{
+ inspecting=false;document.body.classList.remove('inspect')
+ $('#studio').hidden=true;$('#backBay').hidden=true;size()
 }
 onresize=size
 function display(run){
@@ -517,6 +528,7 @@ function press(k,on){
  if(socket?.readyState===1)socket.send(String(keys))
 }
 onkeydown=e=>{
+ if(inspecting&&e.code==='Escape')return $('#backBay').click()
  if($('#options').open||lobby.open)return
  if(e.code==='Escape'&&playing)leave()
  if(playing&&!g.time&&e.code==='Enter'&&!$('#again').disabled){$('#again').click();return}
@@ -647,6 +659,9 @@ const visibleTrail=[],trailTip=[0,0,0,0]
 const aheadDistance=11
 let last=0,frame=0,previousPick=0,previousScore=0
 function render(t){
+ if(inspecting&&studioDraw&&!$('#studio').hidden){
+  try{studioDraw(selectedBike,t);return}catch{studioDraw=null;$('#studio').hidden=true}
+ }
  let dt=Math.min(.12,(t-last)/1000);last=t;quality(dt)
  if(!playing)sound(null)
  if(playing){

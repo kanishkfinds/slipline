@@ -124,11 +124,16 @@ dialog .primary,#copy{background:var(--cyan);color:#080818;font:20px title;text-
 #mode{display:flex;align-items:center;justify-content:space-between;border:1px solid #ffffff47;gap:5px;text-align:left}
 #mode::after{content:'⚙';font-size:17px}
 @media(max-height:650px){#mode,#room,#publicRoom{font-size:12px;padding:4px;margin:3px 0}#note{font-size:11px}}
+#studio{z-index:4;background:#080d15;cursor:grab}#backBay{position:fixed;right:5%;top:5%;z-index:7}
+.inspect main,.inspect header,.inspect footer,.inspect #layout,.inspect:before{display:none}
+.inspect #garage{z-index:6;left:50%;top:88%}
+body:not(.menu) #bay{display:none}
 </style>
+<canvas hidden id="studio"></canvas><button hidden id="backBay">Back to grid</button>
 <canvas id="world"></canvas>
 <header><div><svg viewBox="0 0 42 28"><path d="M0 26 14 2h8L8 26zm12 0L26 2h8L20 26zm12 0 10-17h8L32 26z"/></svg>SLIPLINE</div>
 <span id="zoomPad"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button></span>
-<button id="home" aria-label="Leave race" hidden>Exit</button>
+<button id="bay">Garage</button><button id="home" aria-label="Leave race" hidden>Exit</button>
 <button id="sound" aria-label="Toggle audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
 <button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></header>
 <main><div id="picker"><label></label><button id="prev" aria-label="Previous arena">‹</button><button id="next" aria-label="Next arena">›</button></div><h1>NEON <br><span>BASIN</span></h1><div id="hint"></div><button id="mode">Timed · 3 minutes　⇄</button>

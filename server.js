@@ -4,6 +4,7 @@ import {WebSocketServer} from 'ws'
 import {maps} from './maps.js'
 import {game,tick} from './sim.js'
 const server=createServer((req,res)=>{
+ if(req.url==='/studio.mjs')return readFile('studio.mjs',(e,d)=>res.writeHead(e?404:200,{'Content-Type':'text/javascript'}).end(d))
  if(!['/','/index.html'].includes(req.url.split('?')[0]))return res.writeHead(404).end()
  readFile('index.html',(e,data)=>res.writeHead(e?500:200,{'Content-Type':'text/html'}).end(data))
 })
