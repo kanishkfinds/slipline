@@ -1,14 +1,33 @@
-# Slipline 0.9
+# Slipline 2.0 · BLACKOUT
 
-**Play online:** https://kanishkfinds.github.io/slipline/
+Cut off other riders with your light trail, jump their walls and release a charged drift for extra speed. Select **Play** to start. Adjust the rules just above Quick play.
 
-Or open [index.html](./index.html) in a WebGL 2 browser for offline solo play. Everything needed for a solo match is embedded in this file.
+![Neon Metropolis](docs/after.jpg)
+
+Open [index.html](index.html) in a WebGL 2 browser to play offline. For a local server with the optional WebGPU garage, run these commands with Node 22 and visit [localhost](http://localhost:4173).
+
+```sh
+npm ci
+npm run build
+npm test
+npm start
+```
+
+**Settings** controls graphics, master volume, music, effects, bike lighting, steering sensitivity, reduced motion and tips. Press **P** or choose Pause in solo play. After a solo round, **Replay** runs the recorded match with a moving camera. Drag for a manual angle. Escape returns to the menu. Multiplayer continues in real time.
+
+**Standard gamepad** uses the left stick or D-pad, RT for throttle, LT for stop, A for boost, B for brake, X for drift, Y for jump and LB for slow motion. On phones, use the on-screen buttons and drag the open track area to look around.
+
+## Deployment
+
+Publish index.html and studio.mjs together in the same directory on an HTTPS static host. Serve the module as JavaScript. The GitHub Pages workflow builds and tests both files on pushes to main or master. Select GitHub Actions as the Pages source. The development branch is separate from the [Pages site](https://kanishkfinds.github.io/slipline/). The optional WebSocket service requires a Node host.
+
+See the [audit](docs/AUDIT.md), [architecture](docs/ARCHITECTURE.md), [graphics compatibility](docs/GRAPHICS.md), [asset manifest](docs/ASSETS.md) and [validation report](docs/VALIDATION.md).
 
 ## Online 1v1 & GitHub Pages
 
 GitHub Pages serves static files over HTTPS (it does not run Node.js servers), so online 1v1 matches use **PeerJS / WebRTC room codes** directly between players—no custom backend server is required:
 
-1. Switch to **Online**, adjust **Mode / Time / CPU riders / Skill / Style**, and click **Create Room**.
+1. Switch to **Multiplayer**, adjust **Mode / Time / CPU riders / Skill / Style**, and click **Create Room**.
 2. Share the 7-character room code or click **Copy invite link** (`#room=XXXXXXX`).
 3. Your friend opens the link (or enters the code) and clicks **Join Room**. Up to 8 CPU riders can optionally join your 1v1 duel, and rounds rematch automatically until either player exits.
 
@@ -32,7 +51,7 @@ Click the mode button on the title screen to customize:
 
 ## Garage
 
-Use the arrows below the bike or the keyboard left and right arrows to choose a model. Drag the bike to rotate it. The Vector GT defaults to black with yellow bands, amber light walls and a tucked riding position. The Ronin RR is a green supersport, the Foundry 350 is an upright classic, and the Eclipse X uses open hubs. All four have the same handling for fair matches. The paint and pose follow your bike choice online, while light strips and trails use your slot color.
+Use the arrows below the bike or the keyboard left and right arrows to choose a model. Drag the bike to rotate it. Phantom uses a cyan carbon shell, Inferno pairs orange accents with exposed hardware, Spectre combines white panels with violet trim, and Raven has crimson open hubs. Select Garage for a rotating inspection view. All four have the same handling for fair matches. The paint and pose follow your bike choice online, while light strips and trails use your slot color.
 
 ## Riding
 
@@ -54,17 +73,17 @@ The default chase view follows the bike through a turn with a delayed bank. Tap 
 | Location | Route |
 | --- | --- |
 | Pacific Dusk | A twilight dockyard with cargo lanes and launch ramps |
-| Midnight Circuit | A pale banked track enclosed by dark walls under a midnight sky |
+| Blacksite | Banked test facility with overhead trusses and moving hazard bands |
 | Cherrywood Japan | Torii gates and cherry groves around rolling hills |
 | Cyberpunk Beijing | A rain-slick bowl with four exits |
-| Dry Mexico | Staggered desert lanes under amber light |
+| Solar Expanse | Staggered desert lanes under amber light |
 | Arctic Norway | Two defensive lines in snowfall |
 | Sunset Rio | Palm groves framing a steep central summit |
 | Golden Dubai | A slalom between illuminated towers |
 | Lake Como | Alpine ridges and cypress-lined obstacles |
 | Volcanic Iceland | Two rings of basalt and drifting embers |
 | Sakura Pass | A narrow forest route with offset bends |
-| Neon Beijing | A grid of downtown intersections |
+| Neon Metropolis | Wet downtown intersections, illuminated signs and elevated crossings |
 
 ## Development
 
