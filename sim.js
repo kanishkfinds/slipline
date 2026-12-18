@@ -69,14 +69,25 @@ export const edge=450,step=1/60
    let q=b.trail[i],x=q[0]-p.x,z=q[1]-p.z,d=s*x-c*z,lat=x*c+z*s
    if(d>2&&d<lookDist&&Math.abs(lat)<(style===2?3.4:2.7)){danger=true;trailSide=lat>=0?-1:1;break}
   }
-  const ax=p.x+s*36,az=p.z-c*36,ax2=p.x+s*18,az2=p.z-c*18
-  const wallAhead=Math.max(Math.abs(ax),Math.abs(az))>edge-18||blocked(g.map,ax,az,7)||blocked(g.map,ax2,az2,4)
-  if(wallAhead){
-   const rightBlocked=Math.max(Math.abs(p.x+c*24),Math.abs(p.z+s*24))>edge-14||blocked(g.map,p.x+c*24,p.z+s*24,4)
-   const leftBlocked=Math.max(Math.abs(p.x-c*24),Math.abs(p.z-s*24))>edge-14||blocked(g.map,p.x-c*24,p.z-s*24,4)
-   const turn=rightBlocked&&!leftBlocked?1:!rightBlocked&&leftBlocked?2:(-(p.x*c+p.z*s)>0?2:1)
-   const tight=Math.max(Math.abs(ax2),Math.abs(az2))>edge-10||blocked(g.map,ax2,az2,5)
-   return turn|(tight&&p.v>44?8:0)
+  // A boost can take more than 80 metres to brake. Probe the approach
+  // at intervals short enough to catch narrow walls before committing.
+  // Solar crests can take the tires off the road before a turn.
+  const horizon=(g.map===2?85:18)+p.v*.36+p.v*p.v/68
+  function obstructed(x,z){
+   return Math.max(Math.abs(x),Math.abs(z))>edge-9||blocked(g.map,x,z,5)
+  }
+  let free=8
+  while(free<horizon+32&&!obstructed(p.x+s*free,p.z-c*free))free+=10
+  if(free<=horizon){
+   // Score curved escape paths on both sides. Hold a line in a tie.
+   let score=0
+   for(let d=12;d<=52;d+=10){
+    const ahead=Math.min(free*.5,d*.67)
+    const x=p.x+s*ahead,z=p.z-c*ahead
+    score+=Number(obstructed(x-c*d,z-s*d))-Number(obstructed(x+c*d,z+s*d))
+   }
+   const turn=score?score>0?2:1:Math.abs(p.turn)>.3?p.turn>0?2:1:-(p.x*c+p.z*s)>0?2:1
+   return turn|(p.v>22?8:0)
   }
   let steer=Math.abs(Math.sin(diff))<.055&&Math.cos(diff)>0?0:Math.sin(diff)>0?2:1
   let jump=0
@@ -85,7 +96,7 @@ export const edge=450,step=1/60
    else steer=trailSide>0?2:1
   }
   const boostThreshold=[.82,.5,.25,.12][lvl]*(style===1?.65:style===2?1.25:1)
-  const wantBoost=(r>160||best<62)&&p.energy>boostThreshold&&!wallAhead&&(!danger||jump>0)
+  const wantBoost=(r>160||best<62)&&p.energy>boostThreshold&&free>horizon+22&&(!danger||jump>0)
   const wantGas=!danger&&Math.abs(Math.sin(diff))<.42&&lvl>=(style===1?0:1)
   const wantDrift=lvl>=2&&!danger&&steer>0&&p.v>24&&Math.abs(Math.sin(diff))>.62
   return steer|jump|(wantBoost?4:0)|(wantGas?32:0)|(wantDrift?256:0)

@@ -291,3 +291,11 @@ for(let n=0;n<12;n++){
  assert.deepEqual(run(),run())
 }
 console.log('Analog steering and seeded full-round replays across all arenas passed')
+
+for(const bots of [2,9]){
+ const solar=game(2,0,{mode:'knockout',bots})
+ solar.seed=1
+ for(let i=0;i<300;i++)tick(solar,{0:0})
+ assert(solar.time>0,'Solar Expanse bots should survive the opening crests')
+}
+console.log('Solar Expanse knockout opening passed with two and nine CPU riders')
