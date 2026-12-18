@@ -5,13 +5,13 @@ export function roomCode(){
  return Array.from(crypto.getRandomValues(new Uint8Array(7)),n=>alphabet[n%32]).join('')
 }
 export function openRoom(host,code,receive,status,fail){
- let closed=false,link,timer
+ let closed=false,link,timer,pulse,heard=0
  const peer=new Peer(host?prefix+code:undefined,{
   secure:true,
   debug:0,
   config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}
  })
- function abort(text){if(!closed){closed=true;clearTimeout(timer);fail(text)}}
+ function abort(text){if(!closed){closed=true;clearTimeout(timer);clearInterval(pulse);peer.destroy();fail(text)}}
  function timeout(){
   clearTimeout(timer)
   timer=setTimeout(()=>abort('Connection timed out. Try a different network.'),25000)
@@ -21,7 +21,7 @@ export function openRoom(host,code,receive,status,fail){
   send(data){if(link?.open)link.send(data)},
   close(){
    if(closed)return
-   closed=true;clearTimeout(timer)
+   closed=true;clearTimeout(timer);clearInterval(pulse)
    if(link?.open)try{link.send({bye:true})}catch{}
    setTimeout(()=>peer.destroy(),60)
   }
@@ -32,9 +32,19 @@ export function openRoom(host,code,receive,status,fail){
   timeout()
   conn.on('error',()=>abort('The rider connection failed.'))
   conn.on('close',()=>abort('The other rider left the room.'))
-  conn.on('open',()=>{clearTimeout(timer);status('connected')})
+  conn.on('open',()=>{
+   if(closed)return
+   clearTimeout(timer);status('connected')
+   session.send({pulse:true})
+   pulse=setInterval(()=>{
+    // Older peers never send pulse messages, so rely on their close events.
+    if(heard&&performance.now()-heard>15000)return abort('Connection lost. Create a new room.')
+    session.send({pulse:true})
+   },2000)
+  })
   conn.on('data',data=>{
    if(closed)return
+   if(data?.pulse){heard=performance.now();return}
    if(!host&&data?.full)return abort('That room is full.')
    if(data?.bye)return abort('The other rider left the room.')
    receive(data)

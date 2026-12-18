@@ -361,7 +361,7 @@ function begin(){
  $('#replay').hidden=!!(room||socket)
  if(!replaying&&!room&&!socket){
   g.seed=Math.floor(Math.random()*4294967296)
-  tape={rules:{...soloRules},seed:g.seed,kind:selectedBike,inputs:new Uint16Array(60*g.duration+2)}
+  tape={rules:{...soloRules},seed:g.seed,kind:selectedBike,inputs:new Uint16Array(120*g.duration+4)}
  }
 
  choose(g.map)
@@ -482,6 +482,8 @@ if(invite&&/^[A-Z2-9]{7}$/i.test(invite)){online=true;codeField.value=invite.toU
 refresh()
 $('#cancel').onclick=()=>leave()
 lobby.oncancel=e=>{e.preventDefault();leave()}
+addEventListener('pagehide',()=>{if(room||socket)leave()})
+lobby.oncancel=e=>{e.preventDefault();leave()}
 $('#copy').onclick=async()=>{
  if(!room)return
  const link=new URL(location.href);link.hash='room='+room.code
@@ -553,6 +555,7 @@ $('#publicRoom').onclick=()=>{
 function sync(data){
  players=data.players
  let reset=data.time>g.time
+ if(reset&&socket){running=true;portal("gameplayStart")}
  g.time=data.time;g.slow=data.slow
  if(data.elim!==undefined)g.elim=data.elim
  if(data.bountyId!==undefined)g.bountyId=data.bountyId
