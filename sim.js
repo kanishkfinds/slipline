@@ -1,0 +1,165 @@
+import {settings} from './rules.js'
+import {ride} from './handling.js'
+import {blocked,pickups} from './maps.js'
+export const colors=['#ffdd08','#ff337e','#ff941a','#b07aff','#baff26','#18edff','#388aff','#27ffa1','#ff4945','#ff6dfd']
+export const names=['Echo','Viper','Blaze','Flux','Volt','Nova','Drift','Ghost','Axel','Pixel']
+export const edge=450,step=1/60
+ export function spawn(id,score=0,deaths=0,map=0,others=[],count=10){
+  let a=id*2*Math.PI/count+deaths*1.94,r=deaths?275:180
+  for(let i=0;i<128;i++){
+  const x=-Math.sin(a)*r,z=Math.cos(a)*r
+  if(![0,12,24,36,48].some(d=>blocked(map,x+Math.sin(a+.13)*d,z-Math.cos(a+.13)*d,6))&&
+  !others.some(b=>b.id!==id&&!b.dead&&Math.hypot(b.x-x,b.z-z)<54))break
+  a+=.13
+  if(i%22===21)r=195+(i%5)*32
+  }
+  return {map,compression:0,grade:0,zone:0,empty:false,brake:0,hard:false,pressure:0,roll:0,rollRate:0,pitch:0,yaw:0,slip:0,reason:'',out:false,elimOrder:0,keys:0,think:0,id,x:-Math.sin(a)*r,z:Math.cos(a)*r,a:a+.13,v:32,turn:0,energy:1,boost:false,air:0,vy:0,cool:0,shield:2,dead:0,score,deaths,trail:[]}
+ }
+ export function game(map=0,lives=0,options={},humans=1){
+  const rules=settings(lives?{...options,mode:lives===1?'knockout':'survival'}:options,humans)
+  const count=humans+rules.bots
+  const bikes=[]
+  for(let i=0;i<count;i++)bikes.push({...spawn(i,0,0,map,bikes,count),kind:i%4})
+  return {map,...rules,items:pickups(map),slow:0,phase:0,elim:rules.mode==='elim'?25:0,elimCount:0,bountyId:-1,time:rules.duration,bikes}
+ }
+ export const move=ride
+ function updateBounty(g){
+  if(g.mode!=='bounty'){g.bountyId=-1;return}
+  let top=null
+  for(const b of g.bikes){
+   if(b.out||b.score<=0)continue
+   if(!top||b.score>top.score||(b.score===top.score&&(b.deaths<top.deaths||(b.deaths===top.deaths&&b.id<top.id))))top=b
+  }
+  g.bountyId=top?top.id:-1
+ }
+ function bot(p,g){
+  const lvl=Math.min(3,Math.max(0,g.level|0))
+  const style=Math.min(2,Math.max(0,g.botStyle|0))
+  const styleSeek=[1,1.35,.72][style]
+  let to=Math.atan2(-p.x,p.z)
+  const r=Math.hypot(p.x,p.z)
+  // Choose a reachable point ahead of a nearby opponent, favouring broadside passes.
+  let best=[75,155,225,310][lvl]*styleSeek
+  let target=null
+  if(r<340)for(const q of g.bikes){
+    if(p===q||q.dead||q.out||q.shield>.4)continue
+    const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz)
+    const weighted=(g.mode==='bounty'&&q.id===g.bountyId)?d*.65:d
+    if(d<10||weighted>=best)continue
+    const lead=Math.min(62,q.v*(.22+d/(p.v+q.v*.65)))
+    const a=Math.atan2(dx+lead*Math.sin(q.a),-dz+lead*Math.cos(q.a))
+    if(Math.cos(a-p.a)<(style===1?-.52:-.36))continue
+    best=weighted;to=a;target=q
+  }
+  if(style===2&&target&&Math.hypot(target.x-p.x,target.z-p.z)<42){
+   // Evasive bots veer slightly wide instead of diving into close-quarters trails.
+   to+=(Math.sin(to-p.a)>=0?1:-1)*.45
+  }
+  if(Math.random()<.008)p.bias=(Math.random()-.5)*1.9
+  let diff=to+(p.bias||0)*(best<158?.08:r>310?.25:1)+.15*Math.sin(g.time+p.id)-p.a
+  let s=Math.sin(p.a),c=Math.cos(p.a),danger=false,trailSide=0
+  const lookDist=[10,16,22,28][lvl]*(style===2?1.25:style===1?.9:1)
+  for(let b of g.bikes)for(let i=b.trail.length-1;i>=0;i-=2){
+   let q=b.trail[i],x=q[0]-p.x,z=q[1]-p.z,d=s*x-c*z,lat=x*c+z*s
+   if(d>2&&d<lookDist&&Math.abs(lat)<(style===2?3.4:2.7)){danger=true;trailSide=lat>=0?-1:1;break}
+  }
+  const ax=p.x+s*36,az=p.z-c*36,ax2=p.x+s*18,az2=p.z-c*18
+  const wallAhead=Math.max(Math.abs(ax),Math.abs(az))>edge-18||blocked(g.map,ax,az,7)||blocked(g.map,ax2,az2,4)
+  if(wallAhead){
+   const rightBlocked=Math.max(Math.abs(p.x+c*24),Math.abs(p.z+s*24))>edge-14||blocked(g.map,p.x+c*24,p.z+s*24,4)
+   const leftBlocked=Math.max(Math.abs(p.x-c*24),Math.abs(p.z-s*24))>edge-14||blocked(g.map,p.x-c*24,p.z-s*24,4)
+   const turn=rightBlocked&&!leftBlocked?1:!rightBlocked&&leftBlocked?2:(-(p.x*c+p.z*s)>0?2:1)
+   const tight=Math.max(Math.abs(ax2),Math.abs(az2))>edge-10||blocked(g.map,ax2,az2,5)
+   return turn|(tight&&p.v>44?8:0)
+  }
+  let steer=Math.abs(Math.sin(diff))<.055&&Math.cos(diff)>0?0:Math.sin(diff)>0?2:1
+  let jump=0
+  if(danger){
+   if(p.cool<=0&&p.air===0)jump=16
+   else steer=trailSide>0?2:1
+  }
+  const boostThreshold=[.82,.5,.25,.12][lvl]*(style===1?.65:style===2?1.25:1)
+  const wantBoost=(r>160||best<62)&&p.energy>boostThreshold&&!wallAhead&&(!danger||jump>0)
+  const wantGas=!danger&&Math.abs(Math.sin(diff))<.42&&lvl>=(style===1?0:1)
+  return steer|jump|(wantBoost?4:0)|(wantGas?32:0)
+ }
+ export function tick(g,inputs){
+  if(g.time<=0)return
+  if(g.slow>0){
+   g.slow=Math.max(0,g.slow-step)
+   if(++g.phase%2)return
+  }
+  for(const item of g.items)item.cd=Math.max(0,item.cd-step)
+  g.time=Math.max(0,g.time-step)
+  if(g.mode==='elim'&&g.time>0){
+   g.elim-=step
+   if(g.elim<=0){
+    const active=g.bikes.filter(b=>!b.out)
+    if(active.length>1){
+     active.sort((a,b)=>(a.score-b.score)||(b.deaths-a.deaths)||(b.id-a.id))
+     const victim=active[0]
+     victim.out=true;victim.dead=1.6;victim.reason='ELIMINATED';victim.trail=[];victim.boost=false
+     victim.elimOrder=++g.elimCount
+    }
+    g.elim=25
+   }
+  }
+  const trailLife=g.trailLife||7
+  for(let p of g.bikes){
+   if(p.out)continue
+   if(p.dead>0){p.dead-=step;if(p.dead<=0)Object.assign(p,spawn(p.id,p.score,p.deaths,g.map,g.bikes,g.bikes.length));continue}
+   if(inputs[p.id]==null&&(!p.think||--p.think<=0)){p.keys=bot(p,g);p.think=[12,6,3,2][Math.min(3,g.level|0)]}
+   p.keys=inputs[p.id]??p.keys
+   if((p.keys&64)&&!p.zone&&!g.slow){g.slow=2.6;p.zone=17}
+   move(p,p.keys,step)
+   if(g.mode==='rush'){p.energy=1;p.empty=false;if(p.cool>1)p.cool=1;p.zone=Math.max(0,p.zone-step*1.5)}
+   for(let item of g.items)if(!item.cd&&(p.x-item.x)**2+(p.z-item.z)**2<28){
+    item.cd=12;p.pick=(p.pick||0)+1;p.reward=item.type
+    if(!item.type){p.energy=1;p.empty=false}
+    if(item.type===1)p.cool=0
+    if(item.type===2)p.zone=0
+   }
+   const t=p.trail
+   while(t.length&&t[0][2]-g.time>trailLife)t.shift()
+   if(!t.length||t.at(-1)[2]-g.time>.049)t.push([p.x,p.z,g.time,p.boost?1:0])
+  }
+  const impacts=[]
+  for(let p of g.bikes){
+   if(p.dead)continue
+   p.reason=p.v<1.5?'STALLED':Math.max(Math.abs(p.x),Math.abs(p.z))>edge?'OUT OF BOUNDS':blocked(g.map,p.x,p.z)?'IMPACT':''
+   let hit=p.reason?p:null
+   if(!hit&&!p.shield&&p.air<1.28)outer:for(let b of g.bikes){
+    let t=b.trail
+    for(let i=1;i<t.length;i++){
+     let [x,z,time]=t[i]
+     if(p===b&&time-g.time<.45)break
+     let u=p.x-x,v=p.z-z
+     if(Math.abs(u)>5||Math.abs(v)>5)continue
+     let dx=t[i-1][0]-x,dz=t[i-1][1]-z,h=Math.max(0,Math.min(1,(u*dx+v*dz)/(dx*dx+dz*dz||1)))
+     if((u-h*dx)**2+(v-h*dz)**2<.64){hit=b;break outer}
+    }
+   }
+   if(!hit&&!p.shield)for(const q of g.bikes){
+     if(q===p||q.dead||q.shield||Math.abs(q.air-p.air)>1.25)continue
+     const dx=p.x-q.x,dz=p.z-q.z
+     if(dx*dx+dz*dz<1.56){
+       if(Math.cos(p.a-q.a)<-.45){hit=p;p.reason='HEAD ON';break}
+       // Separate glancing contacts and scrub forward speed.
+       const nx=Math.cos(p.a),nz=Math.sin(p.a)
+       const side=Math.sign(dx*nx+dz*nz)||1
+       p.x+=nx*side*.15;p.z+=nz*side*.15;p.v*=.975
+       p.slip-=side*.045
+     }
+   }
+   if(hit)impacts.push([p,hit])
+  }
+  for(const [p,hit] of impacts){
+   p.reason||=hit===p?'OWN TRAIL':'TRAIL HIT'
+   if(hit!==p)hit.score+=g.mode==='bounty'&&p.id===g.bountyId?2:1
+   p.dead=1.6;p.deaths++;p.out=!!g.lives&&p.deaths>=g.lives;p.trail=[];p.boost=false
+   if(p.out&&!p.elimOrder)p.elimOrder=++g.elimCount
+  }
+  updateBounty(g)
+  if(g.mode==='sprint'&&g.bikes.some(b=>b.score>=5))g.time=0
+  if((g.lives||g.mode==='elim')&&g.bikes.filter(p=>!p.out).length<=1)g.time=0
+ }

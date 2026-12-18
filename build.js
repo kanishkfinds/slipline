@@ -1,0 +1,11 @@
+import {build} from 'esbuild'
+import fs from 'node:fs'
+let js=(await build({loader:{".webp":"dataurl"},entryPoints:['game.js'],bundle:true,minify:true,write:false})).outputFiles[0].text
+let html=fs.readFileSync('game.html','utf8')
+for(let [key,font] of [['TITLE','barlow-condensed-latin-900-italic'],['BODY','barlow-latin-700-normal']]){
+ const dir=font.split('-latin')[0]
+ html=html.replace(key,()=>fs.readFileSync('node_modules/@fontsource/'+dir+'/files/'+font+'.woff2').toString('base64'))
+}
+fs.writeFileSync('index.html',html.replace('/*game*/',()=>js))
+const licenses=['three','@fontsource/barlow','@fontsource/barlow-condensed','peerjs','@msgpack/msgpack','peerjs-js-binarypack','eventemitter3','webrtc-adapter','sdp'].map(pkg=>pkg+'\n'+fs.readFileSync('node_modules/'+pkg+'/LICENSE'+(pkg==='webrtc-adapter'?'.md':''),'utf8')).join('\n\n')
+fs.appendFileSync('index.html','\n<!--\n'+licenses.replaceAll('--','—')+'\n-->')

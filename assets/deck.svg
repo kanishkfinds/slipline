@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+<linearGradient id="metal" x2=".35" y2="1"><stop stop-color="#c3c6ce"/><stop offset="1" stop-color="#a9adb8"/></linearGradient>
+<pattern id="plate" width="256" height="256" patternUnits="userSpaceOnUse">
+<rect width="256" height="256" fill="#868b98"/>
+<path d="M1 1H255V237L237 255H1Z" fill="url(#metal)" stroke="#e0e2e7" stroke-width="2"/>
+<path d="M12 33V12H33M223 12H244V33M12 223V244H33M214 244H232L244 232V214" fill="none" stroke="#979daa" stroke-width="2"/>
+<path d="M96 11H160M96 245H160" stroke="#9297a4" stroke-width="3"/>
+<path d="M96 13H160M96 247H160" stroke="#d9dce3"/>
+<g fill="#8a909d"><circle cx="22" cy="22" r="3"/><circle cx="234" cy="22" r="3"/><circle cx="22" cy="234" r="3"/><circle cx="229" cy="229" r="3"/></g>
+</pattern></defs><rect width="512" height="512" fill="url(#plate)"/></svg>

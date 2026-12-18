@@ -1,0 +1,150 @@
+import * as T from 'three'
+import {maps} from './maps.js'
+
+// A small kit of meshes, batched by shape and material for the entire arena.
+export function scenery(root,index,height){
+ const {blocks,world,gates}=maps[index]
+ const group=new T.Group(),matrix=new T.Object3D()
+ root.add(group)
+ const batches=new Map()
+ let seed=71+index
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ function part(shape,color,x,y,z,w,h,d,tilt=0,yaw=0,lit=false){
+ const key=shape+lit
+ if(!batches.has(key))batches.set(key,{shape,lit,items:[]})
+ matrix.position.set(x,y,z);matrix.rotation.set(0,yaw,tilt,'YXZ');matrix.scale.set(w,h,d);matrix.updateMatrix()
+ batches.get(key).items.push([matrix.matrix.clone(),new T.Color(color)])
+ }
+ const box=(...args)=>part('box',...args)
+ const lamp=(c,x,y,z,w,h,d)=>box(c,x,y,z,w,h,d,0,0,true)
+ const branch=(...args)=>part('rod',...args)
+ function tree(x,y,z,s){
+ branch(0x4a2736,x,y+3*s,z,.49*s,6.4*s,.43*s,.075)
+ for(let i=0;i<7;i++){
+ let a=i*2.4,b=i%3,r=i===6?0:3.7*s
+ branch(0x482c36,x+r*.48*Math.cos(a),y+(5+b*.4)*s,z-r*.48*Math.sin(a),.23*s,5*s,.21*s,-.85,a)
+ let c=[0xdb6792,0xffa4be,0xffbad6][b]
+ for(let j=0;j<6;j++){
+ let dist=r+(rand()-.5)*s*3.5
+ part('leaf',c,x+dist*Math.cos(a)+s*rand(),y+(6+b+rand()*2+(i===6?2:0))*s,z-dist*Math.sin(a),s*(1.5+rand()*2),s*(1.4+rand()),s*2.4,rand()*.5,a)
+ }
+ }
+ }
+ function gate(x,y,z,w){
+ for(let i of [-1,1]){
+ branch(0xad252a,x+i*w*.36,y+w*.29,z,.022*w,.58*w,.022*w,i*.055)
+ branch(0x231627,x+i*w*.37,y+w*.075,z,.029*w,.15*w,.029*w)
+ lamp(0xffb975,x+i*w*.235,y+w*.39,z,.045*w,.078*w,.045*w)
+ }
+ box(0xb02a28,x,y+w*.45,z,.93*w,.037*w,.041*w)
+ box(0xb02a28,x,y+w*.53,z,.045*w,.1*w,.05*w)
+ box(0x27192c,x,y+w*.58,z,w,.052*w,.081*w)
+ for(let i of [-1,1])box(0x27192c,x+i*w*.49,y+w*.594,z,w*.16,.046*w,.078*w,i*.19)
+ }
+ function palm(x,y,z,s){
+ branch(0x503335,x,y+s*6,z,.45*s,12*s,.42*s,-.14)
+ for(let j=0;j<11;j++)part('leaf',j%2?0x386147:0x30443a,x+s*(.8+Math.cos(j*2.4)*2.7),y+(12+rand())*s,z-s*Math.sin(j*2.4)*2.7,s*4.3,.44*s,s*.88,rand()-.55,j*2.4)
+ }
+ function landmark(x,y,z,s){
+ if(world===0)tree(x,y,z,s)
+ if(world===1||world===5){
+ let h=(18+rand()*43)*s,w=(5+rand()*6)*s
+ let c=world===5?0xffcc72:[0x1cf3ff,0xe754ff,0xff3878][Math.floor(rand()*3)]
+ part('tower',0x222c4a,x,y+h/2,z,w,h,w)
+ box(0x30344a,x,y+h,z,.63*w,s*4,.63*w)
+ lamp(c,x,y+h-.3,z,w+.12,.55,w+.12)
+ for(let i=0;i<2;i++)lamp(c,x+w*(i-.5),y+h*.57,z+w*.5,.29,h*.74,.26)
+ for(let i=2;i<h/s-2;i+=7)if(rand()>.28)lamp(world===5?0xffdf99:0x768ad4,x,y+i*s,z,w+.2,.27,w+.2)
+ }
+ if(world===2){
+ const c=0x364733
+ branch(c,x,y+4*s,z,.62*s,8*s,.62*s)
+ for(let i of [-1,1]){
+ let a=i>0?3:4
+ branch(c,x+i*s,y+a*s,z,.43*s,2*s,.43*s,Math.PI/2)
+ branch(c,x+i*1.9*s,y+(a+1.1)*s,z,.48*s,3.1*s,.48*s)
+ }
+ }
+ if(world===3||world===6){
+ branch(0x35252c,x,y+2*s,z,.55*s,4*s,.55*s)
+ for(let i=0;i<4;i++){
+ part('cone',world===3?0x153444:0x244730,x,y+(4+i*2)*s,z,s*(3.7-.5*i),s*7,s*(3.7-.5*i))
+ if(world===3)part('cone',0xd2eaff,x,y+(5+i*2)*s,z,s*(3.2-.5*i),s*6.4,s*(3.2-.5*i))
+ }
+ }
+ if(world===8){
+ if(rand()<.45)palm(x,y,z,s*.77)
+ else if(rand()<.6){
+ branch(0x353555,x,y+10,z,.22,22,.22)
+ lamp(0xfff1cb,x,y+21,z,4,.96,2)
+ }else{
+ box(0x252747,x,y+4,z,44,11,30)
+ for(let i=0;i<6;i++)lamp(0x708ab9,x-17+i*6,y+8,z,4,1.4,30.2)
+ }
+ }
+ if(world===4)palm(x,y,z,s)
+ if(world===7)for(let i=0;i<6;i++){
+ let xx=x+(rand()-.5)*8*s,zz=z+(rand()-.5)*8*s,h=(4+rand()*14)*s
+ part('rock',0x291f29,xx,y+h/2,zz,2*s,h,2*s)
+ if(i%2)lamp(0xff4226,xx,y+h*.51,zz,.45,h*.85,s*3.75)
+ }
+ }
+ for(let [x,z,w,d] of blocks){
+ let y=height(x,z)+6
+ for(let dx=-w/2;dx<=w/2;dx+=5)for(let dz=-d/2;dz<=d/2;dz+=5)y=Math.max(y,height(x+dx,z+dz)+4)
+ const c=[0x532f41,0x202344,0x924125,0x4a6583,0x492d44,0x272238,0xb2a084,0x2d1d25,0x234c60][world]
+ const led=[0xff9069,0xf549cd,0xffce62,0x6fffea,0xff755a,0xffcd69,0xff834a,0xff3811,0xff4a21][world]
+ box(c,x,y/2-1,z,w,y+2,d)
+ lamp(led,x,y,z,w+.16,.26,d+.16)
+ lamp(led,x,y-1,z,w+.14,.08,d+.14)
+ const n=Math.ceil(Math.max(w,d)/19)
+ for(let j=0;j<n;j++){
+ const u=(j+.5)/n-.5,xx=x+(w>d?w*u:0),zz=z+(w>d?0:d*u)
+ box(c,xx,y*.5,zz,w>d?.74:w+.15,y,d>=w?.74:d+.15)
+ if(world!==8&&(j%2===0||world===0))landmark(xx,y,zz,.68+rand()*.67)
+ }
+ }
+ if(world===8)for(const s of [-1,1]){
+ for(let i=-2;i<=2;i++){
+ const x=i*117+26,z=470*s
+ for(const d of [-1,1]){
+ box(0x183b50,x+d*12,26,z,3,56,4)
+ box(0x112f47,x+d*12,70,z,1.1,49,1.3,d*.57)
+ }
+ box(0x164153,x,51,z,90,3,4)
+ box(0x182c3d,x+24,38,z,.55,27,1)
+ lamp(0x6beaff,x,48,z,12,1.6,4.2)
+ lamp(0xff3b22,x,91,z,1.5,1.5,1.5)
+ }
+ box(0x810e20,0,.6,s*448,900,1.2,3)
+ }
+ if(world===9)for(let s of [-1,1]){
+ box(0x09122b,0,45,s*453,910,95,8)
+ box(0x09122b,s*453,45,0,8,95,910)
+ }
+ for(let i=0;i<88;i++){
+ const pos=(i%22-10.5)*43,side=(i<44?-1:1)*(458+rand()*40)
+ let x=i%44<22?pos:side,z=i%44<22?side:pos
+ landmark(x,-2,z,1.3+rand()*2)
+ }
+ for(let [x,z,w] of gates)gate(x,height(x,z),z,w)
+ for(let {shape,lit,items} of batches.values()){
+ const geometry=(shape==='box'||shape==='tower')?new T.BoxGeometry():shape==='leaf'?new T.IcosahedronGeometry(1,0):shape==='cone'?new T.ConeGeometry(1,1,8):new T.CylinderGeometry(shape==='rock'?1:.86,1,1,7)
+ const mesh=new T.InstancedMesh(geometry,lit?new T.MeshBasicMaterial():new T.MeshLambertMaterial({flatShading:true}),items.length)
+ if(shape==='tower'){
+ mesh.material.onBeforeCompile=shader=>{
+ shader.vertexShader='varying vec3 pos;\n'+shader.vertexShader.replace('#include <project_vertex>', 'pos=(instanceMatrix*vec4(position,1.)).xyz;\n#include <project_vertex>')
+ shader.fragmentShader='varying vec3 pos;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+ vec2 win=vec2(pos.x+pos.z,pos.y)*vec2(.83,.65);
+ vec2 cell=fract(win);
+ float mask=step(.18,cell.x)*step(.2,cell.y)*step(cell.y,.73);
+ float randWin=fract(sin(dot(floor(win),vec2(78.48,39.82)))*12517.6);
+ outgoingLight+=vec3(${world===5?'1.,.68,.24':'.22,.52,.92'})*mask*step(.67,randWin)*randWin;
+ #include <opaque_fragment>`)
+ }
+ }
+ items.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color)})
+ group.add(mesh)
+ }
+ return ()=>{root.remove(group);for(let m of group.children){m.dispose();m.geometry.dispose();m.material.dispose()}}
+}

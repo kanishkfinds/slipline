@@ -1,0 +1,104 @@
+// Lightweight procedural effects. No audio files or network fetches.
+let ctx,master,motor,whine,rev,wind,noise,prev={},muted=false
+let tread,turbine,bass,passing,pan,passLevel,rush
+function filteredNoise(type,freq,q){
+ const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),level=ctx.createGain()
+ src.buffer=noise;src.loop=true
+ filter.type=type;filter.frequency.value=freq;filter.Q.value=q
+ level.gain.value=0
+ src.connect(filter).connect(level).connect(master)
+ src.start(0,Math.random()*.9)
+ return {filter,level}
+}
+export function unlock(){
+ if(!window.AudioContext)return
+ if(ctx){ctx.resume();return}
+ ctx=new AudioContext()
+ master=ctx.createGain();master.gain.value=muted?0:.58;const limiter=ctx.createDynamicsCompressor()
+ limiter.threshold.value=-10;limiter.ratio.value=5;limiter.attack.value=.004
+ master.connect(limiter).connect(ctx.destination)
+ noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
+ let a=noise.getChannelData(0)
+ for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
+ rev=ctx.createGain();rev.gain.value=0;rev.connect(master)
+ function loop(type){
+ const o=ctx.createOscillator();o.type=type;o.connect(rev);o.start();return o
+ }
+ motor=loop('triangle');whine=loop('sine');bass=loop('sine')
+ wind=filteredNoise('lowpass',900,.5)
+ tread=filteredNoise('bandpass',1650,2.8)
+ rush=filteredNoise('bandpass',420,.8)
+ turbine=loop('sine')
+ passing=ctx.createOscillator();passing.type='triangle'
+ pan=ctx.createStereoPanner();passLevel=ctx.createGain();passLevel.gain.value=0
+ passing.connect(passLevel).connect(pan).connect(master);passing.start()
+
+}
+export function toggle(){
+ unlock();muted=!muted
+ if(ctx)master.gain.setTargetAtTime(muted?0:.58,ctx.currentTime,.018)
+ return muted
+}
+function tone(f,to,d,v,type='sine',delay=0){
+ if(!ctx||muted)return
+ const t=ctx.currentTime+delay,env=ctx.createGain(),src=type==='noise'?ctx.createBufferSource():ctx.createOscillator()
+ let pitch
+ if(type==='noise'){
+ src.buffer=noise
+ let lp=ctx.createBiquadFilter();src.connect(lp).connect(env);pitch=lp.frequency
+ }else{src.type=type;src.connect(env);pitch=src.frequency}
+ pitch.setValueAtTime(f,t);pitch.exponentialRampToValueAtTime(to,t+d)
+ env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(v,t+.009);env.gain.exponentialRampToValueAtTime(.0001,t+d)
+ env.connect(master);src.start(t);src.stop(t+d+.02)
+}
+export function burstSound(distance){
+ let v=1/(1+distance*.085)
+ tone(185,27,.78,.88*v,'triangle');tone(7000,90,.98,.8*v,'noise');tone(82,30,.65,.42*v,'sine',.06)
+ for(let i=0;i<5;i++)tone(1600+500*i,120,.13,v*.15,'noise',.04*i)
+}
+export function sound(p,slow,time,helmet=false,rival=null,heading=0){
+ if(!ctx)return
+ let t=ctx.currentTime,alive=p&&!p.dead&&time>0
+ const set=(param,value,tau=.055)=>param.setTargetAtTime(value,t,tau)
+ const speed=alive?p.v/73:0,rate=slow?.61:1
+ const slip=alive&&!p.air?Math.min(1,Math.abs(p.slip)*5+p.pressure*.78+p.compression*.6):0
+ set(rev.gain,alive?(helmet?.064:.049)*(p.boost?1.22:1):0,.034)
+ set(wind.level.gain,speed*speed*(helmet?.38:.28))
+ set(wind.filter.frequency,(430+speed*1370)*rate)
+ set(tread.level.gain,alive&&!p.air?(.028+slip*.48)*Math.sqrt(speed):0,.025)
+ set(tread.filter.frequency,(590+speed*900+slip*1450)*rate,.036)
+ set(rush.level.gain,alive&&p.boost?.48:0,.08)
+ set(rush.filter.frequency,(280+speed*830)*rate)
+ let volume=0
+ if(alive&&rival&&!rival.dead){
+  const x=rival.x-p.x,z=rival.z-p.z,d=Math.max(1,Math.hypot(x,z))
+  if(d<48){
+   const closing=((p.v*Math.sin(p.a)-rival.v*Math.sin(rival.a))*x+(rival.v*Math.cos(rival.a)-p.v*Math.cos(p.a))*z)/d
+   set(passing.frequency,(83+2.7*rival.v)*rate*340/(340-closing),.04)
+   set(pan.pan,Math.max(-1,Math.min(1,(x*Math.cos(heading)+z*Math.sin(heading))/d)),.03)
+   volume=.19*(1-d/48)**2
+  }
+ }
+ set(passLevel.gain,volume,.04)
+ if(!p){prev={};return}
+ const f=(42+p.v*1.52)*rate*[1,1.6,.59,1.23][p.kind]
+ if(prev.kind!==p.kind)motor.type=['sine','triangle','triangle','sine'][p.kind]
+ set(motor.frequency,f,.06);set(whine.frequency,f*(p.kind===2?1.09:2.03),.09)
+ set(bass.frequency,f*.503,.08)
+ set(turbine.frequency,f*(p.boost?4.01:1.012),.12)
+ if(alive&&prev.boost&&!p.boost)tone(2100,180,.4,.18,'noise')
+ if(alive&&slip>.75&&!(prev.slip>.75))tone(3300,720,.19,.15,'noise')
+ if(p.boost&&!prev.boost){tone(500,6800,.65,.35,'noise');tone(85,880,.57,.24,'triangle')}
+ if(p.air&&!prev.air)tone(190,950,.33,.24)
+ if(!p.air&&prev.air&&!p.dead){
+  tone(118,38,.32,.29+.25*p.compression)
+  tone(4200,180,.22,.31,'noise')
+  tone(265,85,.14,.15,'triangle',.065)
+ }
+ if(slow&&!prev.slow)tone(920,56,1,.25)
+ if(!p.dead&&prev.dead)tone(220,660,.48,.18)
+ if(p.brake&&!prev.brake)tone(1500,140,.52,.24,'noise')
+ if((p.pick||0)>(prev.pick||0)||p.score>prev.score)[440,660,880].forEach((n,i)=>tone(n,n,.31,.19,'sine',i*.075))
+ if(time===0&&prev.time>0)[330,440,550,660].forEach((n,i)=>tone(n,n,.75,.22,'triangle',i*.14))
+ prev={slip,kind:p.kind,boost:p.boost,air:p.air,slow,dead:p.dead,score:p.score,pick:p.pick,brake:p.brake,time}
+}
