@@ -96,7 +96,7 @@ function flare(parent,color,x,y,z,w,h,opacity=1,flat=false){
 const fx=explosions(arena,flare),sparks=tireSparks(arena)
 const bars=cockpit(),eye=new T.Vector3()
 arena.add(bars);bars.visible=false
-let zoom=0,requestedZoom=0,first=false
+let zoom=-1,requestedZoom=-1,first=false,tipUntil=0
 function adjustZoom(amount){
  requestedZoom=Math.max(-1,Math.min(1,requestedZoom+amount))
 }
@@ -320,6 +320,9 @@ function begin(){
  for(const b of g.bikes)loadBike(b)
  document.body.style.setProperty('--cyan',bikes[id].col)
  shake=until=previousPick=previousScore=0;lastBoard='';floorMat.uniforms.blast.value.z=0;fx.update(2)
+ zoom=-1;requestedZoom=-1;tipUntil=performance.now()+2000
+ $('#fppTip').innerHTML=matchMedia('(pointer:coarse)').matches?'Tap <span>+</span> to zoom in to FPP':'Scroll up or press <kbd>F</kbd> to zoom in to FPP'
+ $('#fppTip').hidden=false
  $('#finish').hidden=true;$('#again').disabled=false
  camera.fov=62
 
@@ -571,6 +574,7 @@ function ui(p){
  const look=$('#look')
  look.hidden=!(orbit.rear||orbit.pointer!==null)||!!p.dead
  if(!look.hidden)look.textContent=orbit.rear?'REAR VIEW':'FREE LOOK'
+ $('#fppTip').hidden=!g.time||performance.now()>=tipUntil
  $('#hud').classList.toggle('finished',!g.time)
  $('#finish').hidden=!!g.time
  if(!g.time){
