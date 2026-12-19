@@ -13,14 +13,14 @@ assert.equal(match(1).bikes.length,2)
 assert.equal(game(0,0,{mode:'cycle',bots:9},3).bikes.length,4)
 {
  const g=match(),p=g.bikes[0]
- run(g,120,8);close(p.v,22/3.6)
+ run(g,120,128);close(p.v,22/3.6)
  run(g,60,32);close(p.v,22/3.6+12)
- run(g,120,32);close(p.v,150/3.6)
- run(g,60,8);close(p.v,150/3.6-14)
+ run(g,60,32);close(p.v,100/3.6)
+ run(g,60,8);close(p.v,100/3.6-14)
  run(g,60,4);assert(!p.boost)
  p.energy=1;run(g,1);run(g,119,4)
- close(p.v,220/3.6);assert(p.boost)
- run(g,1,4);assert(!p.boost);close(p.v,150/3.6)
+ close(p.v,135/3.6);assert(p.boost)
+ run(g,1,4);assert(!p.boost);close(p.v,100/3.6)
  assert(!p.deaths)
  assert(p.trail.length<=101&&p.trail.length>=99)
 }
@@ -30,12 +30,12 @@ const turn=v=>{
  for(let i=0;i<55;i++)move(p,2,step,g.cycle)
  return p.a
 }
-assert(turn(22)>turn(150))
+assert(turn(22)>turn(100))
 {
  const g=match(2,{pickupDelay:1}),p=g.bikes[0]
  g.items=[0,1,2].map(type=>({type,x:0,z:0,cd:0}))
  run(g,1);assert(p.hop&&p.energy&&p.zoned)
- g.bikes[1].trail=[[-10,-3,0],[10,-3,0]]
+ g.bikes[1].trail=[[-10,-5,0],[10,-5,0]]
  run(g,32,16);assert(!p.dead&&p.air>0&&!p.hop)
  run(g,1);assert(!p.air)
  run(g,27);assert(g.items.every(i=>i.cd===0))

@@ -213,11 +213,34 @@ canvas.addEventListener('wheel',e=>{
 $('#zoomIn').onclick=()=>adjustZoom(.2)
 $('#zoomOut').onclick=()=>adjustZoom(-.2)
 
+// A locked mouse sends relative deltas even after the button is released.
+// Keep pointer dragging for touch and browsers without pointer lock.
+const mouseLook='locked-mouse'
+const locked=()=>document.pointerLockElement===canvas
+function releaseMouse(){
+ if(locked())document.exitPointerLock()
+ orbit.release(mouseLook)
+}
+function canLook(){return playing&&g.time&&!paused}
+document.addEventListener('pointerlockchange',()=>{
+ if(!locked()){orbit.release(mouseLook);return}
+ if(!canLook()){releaseMouse();return}
+ orbit.release(orbit.pointer)
+ orbit.start(mouseLook,0,0,first?watched().a:drawRig.heading??rig.heading)
+})
+document.addEventListener('mousemove',e=>{
+ if(locked()&&orbit.pointer===mouseLook)
+  orbit.move(mouseLook,orbit.lastX+e.movementX,orbit.lastY+e.movementY,innerWidth,innerHeight)
+})
 canvas.onpointerdown=e=>{
  if(e.button!==0||orbit.pointer!==null)return
  if(playing)orbit.start(e.pointerId,e.clientX,e.clientY,drawRig.heading??rig.heading)
  else drag=e.clientX
  canvas.setPointerCapture(e.pointerId)
+ if(e.pointerType==='mouse'&&canLook()&&canvas.requestPointerLock){
+  // Older browsers report a rejected request only via pointerlockerror.
+  canvas.requestPointerLock()?.catch(()=>{})
+ }
 }
 canvas.onpointermove=e=>{
  if(playing)orbit.move(e.pointerId,e.clientX,e.clientY,innerWidth,innerHeight)
@@ -643,7 +666,7 @@ onkeydown=e=>{
  if(settingsPanel.open)return
  if(inspecting&&e.code==='Escape')return $('#backBay').click()
  if($('#options').open||lobby.open)return
- if(e.code==='Escape'&&playing)leave()
+ if(e.code==='Escape'&&playing){releaseMouse();return}
  if(playing&&!g.time&&e.code==='Enter'&&!$('#again').disabled){$('#again').click();return}
  if(!playing){
  if(e.target.tagName!=='INPUT'&&e.code==='ArrowLeft'){bikeSelect(selectedBike-1);savePrefs()}
@@ -663,7 +686,7 @@ onkeydown=e=>{
  if(codes[e.code]){e.preventDefault();if(!e.repeat)press(codes[e.code],true)}
 }
 onkeyup=e=>{if(e.code==='KeyQ')orbit.rear=false;if(codes[e.code])press(codes[e.code],false);if(!e.ctrlKey&&(keys&256))press(256,false)}
-onblur=()=>{pad=padInput(null);touchDir=0;press(511,false);orbit.reset()}
+onblur=()=>{releaseMouse();pad=padInput(null);touchDir=0;press(511,false);orbit.reset()}
 for(let b of document.querySelectorAll('[data-k]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);b.classList.add("active");if(+b.dataset.k<=2){touchDir=+b.dataset.k===1?-1:1;applyKeys(+b.dataset.k)}
  else press(+b.dataset.k,true)}
@@ -704,7 +727,7 @@ let running=false,firstMatch=true,paused=false
 function pause(){
  if(settingsPanel.open||room||socket||inspecting||lobby.open||$('#options').open)return
  paused=playing
- if(paused){localTaps.pending=0;press(511,false);sound(null);portal('pause')}
+ if(paused){releaseMouse();localTaps.pending=0;press(511,false);sound(null);portal('pause')}
  $('#panelTitle').textContent=paused?'Paused':'Settings'
  $('#done').textContent=paused?'Resume':'Done'
  settingsPanel.showModal()
@@ -729,6 +752,7 @@ document.addEventListener('visibilitychange',()=>{
 })
 function stopMatch(completed){
  if(!running)return
+ releaseMouse()
  running=false;portal('gameplayStop')
  if(replaying)return
  track(completed?'match_completed':'match_abandoned',{mode:g.mode})
@@ -796,7 +820,7 @@ function ui(p){
  $('#jump').textContent=g.cycle&&p.air?'HOP':p.brake?'SLOW':p.drift?(p.driftCharge>=.45?'DRIFT FIRE!':'DRIFT'):p.air?'HOP':''
  const look=$('#look')
  look.hidden=!(replaying||orbit.rear||orbit.pointer!==null)||!!p.dead
- if(!look.hidden)look.textContent=replaying?'REPLAY':orbit.rear?'REAR VIEW':'FREE LOOK'
+ if(!look.hidden)look.textContent=locked()?'FREE LOOK · ESC TO RELEASE':replaying?'REPLAY':orbit.rear?'REAR VIEW':'FREE LOOK'
  $('#fppTip').hidden=!g.time||performance.now()>=tipUntil
  if(!g.time)setMapSize(false)
  $('#hud').classList.toggle('finished',!g.time)

@@ -1,0 +1,40 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+;(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--enable-unsafe-swiftshader']})
+ try{
+  const p=await browser.newPage({viewport:{width:840,height:540}})
+  const errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  await p.addInitScript(()=>{
+   localStorage.setItem('slipline.blackout','{"tier":0}')
+   localStorage.setItem('slipline.prefs.v1',JSON.stringify({map:11,solo:{mode:'cycle',bots:1}}))
+  })
+  await p.goto('http://localhost:4173/')
+  await p.click('#start')
+  const lock=async()=>{
+   await p.mouse.click(420,270)
+   await p.waitForFunction(()=>document.pointerLockElement===document.querySelector('#world')&&!document.querySelector('#look').hidden,null,{timeout:6000})
+  }
+  const unlocked=()=>p.waitForFunction(()=>!document.pointerLockElement&&document.querySelector('#look').hidden,null,{timeout:6000})
+  await lock()
+  await p.mouse.move(620,300,{steps:4})
+  await p.waitForTimeout(400)
+  assert.match(await p.textContent('#look'),/ESC/)
+  await p.screenshot({path:'output/mouse-look.jpg'})
+  await p.keyboard.press('Escape')
+  await unlocked()
+  assert(await p.isVisible('#hud'))
+  await p.keyboard.down('w')
+  await p.waitForFunction(()=>document.querySelector('#speed b').textContent==='100')
+  await p.keyboard.up('w')
+  await p.keyboard.press('f')
+  await p.waitForTimeout(1300)
+  await lock()
+  await p.mouse.move(270,270,{steps:3})
+  await p.keyboard.press('p')
+  await p.waitForFunction(()=>!document.pointerLockElement&&document.querySelector('#settings').open)
+  assert.deepEqual(errors,[])
+  console.log('Mouse lock, Esc in match, restored throttle, first-person lock and pause passed')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

@@ -1,7 +1,7 @@
 import {cycleTick,prepareCycle} from './cycle.js'
 import {available,powerMask} from './powers.js'
 import {settings} from './rules.js'
-import {ride,brakeDeceleration,driveRules} from './handling.js'
+import {ride,brakeDeceleration} from './handling.js'
 import {blocked,pickups} from './maps.js'
 export const colors=['#ffdd08','#ff337e','#ff941a','#b07aff','#baff26','#18edff','#388aff','#27ffa1','#ff4945','#ff6dfd']
 export const names=['Echo','Viper','Blaze','Flux','Volt','Nova','Drift','Ghost','Axel','Pixel']
@@ -15,7 +15,7 @@ export const edge=450,step=1/60
   a+=.13
   if(i%22===21)r=195+(i%5)*32
   }
-  return {map,compression:0,grade:0,held:0,queued:0,hop:false,zoned:false,brake:0,pressure:0,roll:0,rollRate:0,pitch:0,yaw:0,slip:0,drift:0,driftDir:0,driftCharge:0,reason:'',out:false,elimOrder:0,keys:0,think:0,id,x:-Math.sin(a)*r,z:Math.cos(a)*r,a:a+.13,v:driveRules.cruiseSpeed/3.6,turn:0,energy:0,boost:false,air:0,vy:0,shield:2,dead:0,score,deaths,trail:[]}
+  return {map,compression:0,grade:0,held:0,queued:0,hop:false,zoned:false,brake:0,hard:false,pressure:0,roll:0,rollRate:0,pitch:0,yaw:0,slip:0,drift:0,driftDir:0,driftCharge:0,reason:'',out:false,elimOrder:0,keys:0,think:0,id,x:-Math.sin(a)*r,z:Math.cos(a)*r,a:a+.13,v:32,turn:0,energy:0,boost:false,air:0,vy:0,shield:2,dead:0,score,deaths,trail:[]}
  }
  export function game(map=0,lives=0,options={},humans=1){
   const rules=settings(lives?{...options,mode:lives===1?'knockout':'survival'}:options,humans)
@@ -166,7 +166,7 @@ export const edge=450,step=1/60
   const impacts=[]
   for(let p of g.bikes){
    if(p.dead)continue
-   p.reason=Math.max(Math.abs(p.x),Math.abs(p.z))>edge?'OUT OF BOUNDS':blocked(g.map,p.x,p.z)?'IMPACT':''
+   p.reason=p.v<1.5?'STALLED':Math.max(Math.abs(p.x),Math.abs(p.z))>edge?'OUT OF BOUNDS':blocked(g.map,p.x,p.z)?'IMPACT':''
    let hit=p.reason?p:null
    if(!hit&&!p.shield&&p.air<1.28)outer:for(let b of g.bikes){
     let t=b.trail
