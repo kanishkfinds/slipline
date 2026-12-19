@@ -262,7 +262,13 @@ for(const dir of [1,2]){
  assert.equal(drifter.drift,dir===1?-1:1)
  assert(Math.abs(drifter.slip)>.14&&drifter.v>34&&drifter.driftCharge>.45)
  move(drifter,0,step)
- assert(drifter.driftBoost>.4&&drifter.boost)
+ assert.equal(drifter.boost,false)
+ for(let i=0;i<60;i++){
+  move(drifter,0,step)
+  assert.equal(drifter.boost,false)
+ }
+ move(drifter,4,step)
+ assert.equal(drifter.boost,true)
 }
 const fireRoot=new Group(),firePool=tireSparks(fireRoot)
 const driftBike=Object.assign(spawn(0),{drift:1,driftCharge:.9,slip:.25})
@@ -271,7 +277,7 @@ firePool.update(1/30)
 assert(fireRoot.children[0].visible&&fireRoot.children[1].visible)
 firePool.update(1)
 assert(!fireRoot.children[0].visible&&!fireRoot.children[1].visible)
-console.log('Drifting mechanics, drift turbo, fire sparks and fiery steam passed')
+console.log('Drifting mechanics, manual-only boost, fire sparks and fiery steam passed')
 
 import {padInput,steering} from './controls.js'
 const pad=padInput({axes:[-.56],buttons:[{pressed:true}]},1)

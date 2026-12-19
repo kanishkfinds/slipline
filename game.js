@@ -107,7 +107,24 @@ function flare(parent,color,x,y,z,w,h,opacity=1,flat=false){
 const fx=explosions(arena,flare),sparks=tireSparks(arena)
 const bars=cockpit(),eye=new T.Vector3()
 arena.add(bars);bars.visible=false
-let zoom=0,requestedZoom=0,first=false,tipUntil=0
+let zoom=-1,requestedZoom=-1,first=false,tipUntil=0,previousZoom=-1
+function resetRoundView(){
+ view=2
+ zoom=requestedZoom=previousZoom=-1
+ orbit.reset()
+ setMapSize(false)
+ tipUntil=performance.now()+6000
+ $('#fppTip').hidden=false
+}
+function setMapSize(large){
+ const map=$('#radar')
+ map.classList.toggle('expanded',large)
+ map.setAttribute('aria-expanded',String(large))
+}
+function toggleMap(){
+ if(playing&&g.time&&!paused)setMapSize(!$('#radar').classList.contains('expanded'))
+}
+$('#radar').onclick=toggleMap
 function adjustZoom(amount){
  requestedZoom=Math.max(-1,Math.min(1,requestedZoom+amount))
 }
@@ -379,9 +396,7 @@ function begin(){
  for(const b of g.bikes)loadBike(b)
  document.body.style.setProperty('--cyan',bikes[id].col)
  shake=until=previousPick=previousScore=0;lastBoard='';floorMat.uniforms.blast.value.z=0;fx.update(2)
- zoom=0;requestedZoom=0;tipUntil=performance.now()+4200
- $('#fppTip').textContent=matchMedia('(pointer:coarse)').matches?'Hold Drift and steer. Release for turbo.':'A / D to steer   ·   Ctrl + turn to drift   ·   Shift to boost'
- $('#fppTip').hidden=!prefs.tips||replaying
+ resetRoundView()
  $('#finish').hidden=true;$('#again').disabled=false
  camera.fov=62
 
@@ -557,7 +572,7 @@ $('#publicRoom').onclick=()=>{
 function sync(data){
  players=data.players
  let reset=data.time>g.time
- if(reset&&socket){running=true;portal("gameplayStart")}
+ if(reset&&socket){resetRoundView();running=true;portal("gameplayStart")}
  g.time=data.time;g.slow=data.slow
  if(data.elim!==undefined)g.elim=data.elim
  if(data.bountyId!==undefined)g.bountyId=data.bountyId
@@ -603,7 +618,11 @@ onkeydown=e=>{
  }
  if(e.code==='KeyQ')orbit.rear=true
  if(e.code==='KeyC'&&!e.repeat){view=(view+1)%3;requestedZoom=0}
- if(e.code==='KeyF'&&!e.repeat)requestedZoom=requestedZoom>.95?0:1
+ if(e.code==='KeyM'&&!e.repeat)toggleMap()
+ if(e.code==='KeyF'&&!e.repeat){
+  if(requestedZoom>.95)requestedZoom=previousZoom
+  else{previousZoom=requestedZoom;requestedZoom=1}
+ }
  if(e.code==='Equal'||e.code==='NumpadAdd')adjustZoom(.2)
  if(e.code==='Minus'||e.code==='NumpadSubtract')adjustZoom(-.2)
  if(e.ctrlKey&&!(keys&256))press(256,true)
@@ -620,7 +639,7 @@ for(let b of document.querySelectorAll('[data-k]')){
 $('#full').hidden=!document.fullscreenEnabled
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 const settingsPanel=$('#settings')
-const prefs={tier:-1,master:82,effects:90,music:22,exposure:100,response:100,reduce:matchMedia('(prefers-reduced-motion:reduce)').matches,tips:true}
+const prefs={tier:-1,master:82,effects:90,music:22,exposure:100,response:100,reduce:matchMedia('(prefers-reduced-motion:reduce)').matches}
 try{
  const data=JSON.parse(localStorage.getItem('slipline.blackout'))
  for(const k in prefs)if(typeof data?.[k]===typeof prefs[k])prefs[k]=data[k]
@@ -642,7 +661,7 @@ for(const [k,label] of Object.entries({master:'Master',music:'Music',effects:'Ef
  }
  slider.oninput()
 }
-for(const k of ['reduce','tips']){
+for(const k of ['reduce']){
  const input=$('#'+k)
  input.checked=prefs[k]
  input.onchange=()=>{prefs[k]=input.checked;saveSettings()}
@@ -682,6 +701,7 @@ function stopMatch(completed){
  if(completed)portal('adOpportunity','round_end')
 }
 const radar=$('#radar').getContext('2d')
+radar.scale(2,2)
 function rankBikes(list){
  return [...list].sort((a,b)=>{
   if(g.lives||g.mode==='elim'){
@@ -708,11 +728,12 @@ function ui(p){
  $('#stats').textContent=p.score+' KOs · '+(g.lives?livesLeft+(livesLeft===1?' life':' lives'):g.mode==='elim'?'Elim '+Math.ceil(g.elim)+'s':(socket?players.length+' online':(room?'1v1 · ':'')+g.bots+' CPU'))
  $('b').textContent=Math.round(p.dead?0:p.v*3.6)
  $('#charge').style.width=p.energy*100+'%';$('#charge').style.background=p.empty?'#ff3572':bikes[id].col
- $('#jump').textContent=p.brake?'BRAKE':p.drift?(p.driftCharge>=.45?'DRIFT FIRE!':'DRIFT'):p.driftBoost>0?'TURBO':p.cool?'Jump '+p.cool.toFixed(1):'Jump'
+ $('#jump').textContent=p.brake?'BRAKE':p.drift?(p.driftCharge>=.45?'DRIFT FIRE!':'DRIFT'):p.cool?'Jump '+p.cool.toFixed(1):'Jump'
  const look=$('#look')
  look.hidden=!(replaying||orbit.rear||orbit.pointer!==null)||!!p.dead
  if(!look.hidden)look.textContent=replaying?'REPLAY':orbit.rear?'REAR VIEW':'FREE LOOK'
- $('#fppTip').hidden=!prefs.tips||replaying||!g.time||performance.now()>=tipUntil
+ $('#fppTip').hidden=!g.time||performance.now()>=tipUntil
+ if(!g.time)setMapSize(false)
  $('#hud').classList.toggle('finished',!g.time)
  $('#finish').hidden=!!g.time
  if(!g.time){
@@ -854,7 +875,7 @@ function render(t){
  m.visible=!b.dead&&!distant
  far.visible=!b.dead&&distant
  jet.visible=b.boost||!!b.drift;jet.scale.x=(b.boost?2.6:1.9)+Math.sin(t*.05)*.3
- jet.material.color.set(b.drift||b.driftBoost>0?0xff6a14:bikes[b.id].col)
+ jet.material.color.set(b.drift?0xff6a14:bikes[b.id].col)
  const v=blendPose(b,alpha)
  bikes[b.id].brakeLight.material.opacity=v.pressure*2.1
  if(m.userData.screenMaterial)m.userData.screenMaterial.visible=!(first&&b===p)

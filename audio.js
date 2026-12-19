@@ -116,10 +116,9 @@ export function sound(p,slow,time,helmet=false,rival=null,heading=0,victory=fals
  if(slow&&!prev.slow)tone(920,56,1,.25)
  if(!p.dead&&prev.dead)tone(220,660,.48,.18)
  if(p.brake&&!prev.brake)tone(1500,140,.52,.24,'noise')
- if(p.driftBoost>0&&!(prev.driftBoost>0)){tone(220,1320,.38,.28,'triangle');tone(650,4800,.42,.26,'noise')}
  if((p.pick||0)>(prev.pick||0)||p.score>prev.score)[440,660,880].forEach((n,i)=>tone(n,n,.31,.19,'sine',i*.075))
  if(time===0&&prev.time>0)(victory?[330,440,550,660]:[330,294,220,165]).forEach((n,i)=>tone(n,n,.75,.22,'triangle',i*.14))
- prev={gear,slip,kind:p.kind,boost:p.boost,driftBoost:p.driftBoost,air:p.air,slow,dead:p.dead,score:p.score,pick:p.pick,brake:p.brake,time}
+ prev={gear,slip,kind:p.kind,boost:p.boost,air:p.air,slow,dead:p.dead,score:p.score,pick:p.pick,brake:p.brake,time}
 }
 
 let music,effects,mix={master:82,music:22,effects:90},next=0,beat=0,shift=0

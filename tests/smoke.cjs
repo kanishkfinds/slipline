@@ -24,7 +24,14 @@ for(let i=0;i<12;i++){
  },i)
  await click('start')
  await p.waitForFunction(m=>window.modeSelected===m&&document.querySelector('#clock').textContent.length>0,mode)
+ const tip=await p.locator('#fppTip').boundingBox()
+ assert.equal(tip?.height,p.viewportSize().height/4)
+ assert.equal(await p.isVisible('#radar.expanded'),false)
  if(i===0){
+ await p.keyboard.press('m')
+ assert(await p.isVisible('#radar.expanded'))
+ await p.keyboard.press('m')
+ assert.equal(await p.isVisible('#radar.expanded'),false)
  await p.evaluate(()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));delete document.hidden})
  assert(await p.isVisible('#settings'));await click('done')
  }

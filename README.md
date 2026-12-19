@@ -2,7 +2,7 @@
 
 **[▶ Play Slipline 2.0 in your browser](https://kanishkfinds.github.io/slipline/)**
 
-Cut off other riders with your light trail, jump their walls and release a charged drift for extra speed. Select **Play** to start. Adjust the rules just above Quick play.
+Cut off other riders with your light trail, jump their walls and drift through tight turns. Select **Play** to start. Adjust the rules just above Quick play.
 
 ![Neon Metropolis](docs/after.jpg)
 
@@ -15,7 +15,7 @@ npm test
 npm start
 ```
 
-**Settings** controls graphics, master volume, music, effects, bike lighting, steering sensitivity, reduced motion and tips. Press **P** or choose Pause in solo play. After a solo round, **Replay** runs the recorded match with a moving camera. Drag for a manual angle. Escape returns to the menu. Multiplayer continues in real time.
+**Settings** controls graphics, master volume, music, effects, bike lighting, steering sensitivity, reduced motion. Press **P** or choose Pause in solo play. After a solo round, **Replay** runs the recorded match with a moving camera. Drag for a manual angle. Escape returns to the menu. Multiplayer continues in real time.
 
 **Standard gamepad** uses the left stick or D-pad, RT for throttle, LT for stop, A for boost, B for brake, X for drift, Y for jump and LB for slow motion. On phones, use the on-screen buttons and drag the open track area to look around.
 
@@ -59,11 +59,11 @@ Use the arrows below the bike or the keyboard left and right arrows to choose a 
 
 Drag across the play area with a mouse or finger for a full 360° view. Drag up for a higher angle. Release to return behind the bike. Hold Q to look back. C cycles through three chase distances and resets zoom.
 
-Scroll up to move closer and enter helmet view at maximum zoom. Scroll down for a wide overview. The + and − keys and the touch zoom buttons do the same. Press F to switch directly between the helmet and chase views. The instrument panel shows speed and boost charge.
+Every round starts fully zoomed out. Press M or tap the map to expand it and again to shrink it. Scroll up to move closer and enter helmet view at maximum zoom. Scroll down for a wide overview. The + and − keys and the touch zoom buttons do the same. Press F to switch directly between the helmet and chase views. The instrument panel shows speed and boost charge.
 
 The default chase view follows the bike through a turn with a delayed bank. Tap to change lines, hold to carve a wider arc at speed, and brake before tighter bends. Boost pulls the camera back and opens the field of view.
 
-- Steer with A/D or arrows. W accelerates. S or Down brakes to a rolling 32 km/h for tight turns. Hold Ctrl + A to drift left or Ctrl + D to drift right with fiery tire sparks and steam, charging a mini-turbo boost on release. Hold B to stop completely and trigger a stall explosion. On touch screens use Drift, Brake and Stop.
+- Steer with A/D or arrows. W accelerates. S or Down brakes to a rolling 32 km/h for tight turns. Hold Ctrl + A to drift left or Ctrl + D to drift right with fiery tire sparks and steam. Releasing a drift leaves boost under manual control. Hold B to stop completely and trigger a stall explosion. On touch screens use Drift, Brake and Stop.
 - Shift boosts. Space jumps. E slows the whole arena for 2.6 seconds with a 17-second cooldown. Touch controls appear on coarse pointers.
 - Gold diamonds refill boost, mint resets jump and purple resets slow motion. Diamonds return after 12 simulation seconds.
 - Escape exits. The speaker toggles synthesized sound. The engine, air rush, tire scrub, landings and passing rivals react to speed and movement.

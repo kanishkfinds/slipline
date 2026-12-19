@@ -132,12 +132,12 @@ export function tireSparks(root){
  let cursor=0,plumeCursor=0
  function emit(p,b,dx,dz,height,dt,quality,world=-1){
   if(b.dead||p.air>.025||b.v<5)return
-  const driftMag=b.drift?1:b.driftBoost>0?.85:Math.min(1,Math.max(0,(Math.abs(b.slip)-.11)*4))
+  const driftMag=b.drift?1:Math.min(1,Math.max(0,(Math.abs(b.slip)-.11)*4))
   const stress=Math.min(1.4,p.pressure*.92+Math.abs(b.slip)*6+Math.abs(p.roll)*1.5+p.compression+(b.boost?.24:0)+driftMag*.65)
   const spray=(world===1||world===2)&&b.v>24
   if(stress<.12&&!spray)return
-  const fiery=!!(b.drift||b.driftBoost>0||Math.abs(b.slip)>.13)
-  const charged=b.driftCharge>.75||b.driftBoost>0
+  const fiery=!!(b.drift||Math.abs(b.slip)>.13)
+  const charged=b.driftCharge>.75
   const driftSign=b.drift||Math.sign(b.slip)||1
   let n=Math.min(fiery?20:12,Math.floor(quality*dt*(fiery?290:198)*stress+Math.random()))
   const x=p.x-dx,z=p.z-dz,y=height(x,z)+.052

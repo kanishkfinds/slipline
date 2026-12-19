@@ -7,8 +7,7 @@ export function ride(p,k,dt){
  const hard=!!(k&128),braking=hard||!!(k&8),grounded=p.air===0
  const steer=Number(!!(k&2))-Number(!!(k&1))
  const driftKey=!!(k&256)
- p.driftDir??=0;p.driftCharge??=0;p.driftBoost??=0
- p.driftBoost=Math.max(0,p.driftBoost-dt)
+ p.driftDir??=0;p.driftCharge??=0
  if(driftKey&&!braking&&p.v>14){
   if(!p.driftDir&&steer)p.driftDir=steer
   if(p.driftDir&&grounded){
@@ -16,10 +15,6 @@ export function ride(p,k,dt){
    p.energy=clamp(p.energy+dt*.1,0,1)
   }
  }else{
-  if(p.driftDir&&!braking&&p.driftCharge>=.45){
-   p.driftBoost=.55+.55*p.driftCharge
-   p.energy=clamp(p.energy+.18*p.driftCharge,0,1)
-  }
   p.driftDir=0;p.driftCharge=0
  }
  const drifting=!!p.driftDir&&grounded
@@ -32,7 +27,7 @@ export function ride(p,k,dt){
  p.pressure+=((braking?1:0)-p.pressure)*ease(braking?15:22,dt)
  p.zone=Math.max(0,p.zone-dt)
  const manualBoost=!braking&&!!(k&4)&&p.energy>0&&!p.empty
- p.boost=manualBoost||p.driftBoost>0
+ p.boost=manualBoost
  p.energy=clamp(p.energy+dt*(manualBoost?-.34:.115),0,1)
  if(!p.energy)p.empty=true
  if(p.energy>.22)p.empty=false
