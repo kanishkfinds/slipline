@@ -19,7 +19,7 @@ for(let bots=0;bots<=9;bots++){
 for(const mode of ['timed','survival']){
  const g=game(0,0,{mode,bots:1})
  assert.equal(g.lives,mode==='survival'?5:0)
- Object.assign(g.bikes[0],{x:edge-.1,a:Math.PI/2})
+ Object.assign(g.bikes[0],{x:edge-.01,a:Math.PI/2})
  tick(g,[0,0])
  assert.equal(g.bikes[0].reason,'OUT OF BOUNDS')
 }

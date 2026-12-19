@@ -75,8 +75,8 @@ Every round starts in a close third-person chase view. Press M or tap the map to
 
 The default chase view follows the bike through a turn with a delayed bank. Tap to change lines, hold to carve a wider arc at speed, and brake before tighter bends. Boost pulls the camera back and opens the field of view.
 
-- Steer with A/D or arrows. W or Up accelerates toward 162 km/h. S or Down slows the bike to about 32 km/h for tight turns. Hold Ctrl + A to drift left or Ctrl + D to drift right with fiery tire sparks and steam. Releasing a drift leaves boost under manual control. Touch screens have matching W and S controls.
-- Boost and Hop start ready. Each refreshes five seconds after use, even during slow motion or respawn. Press again to use a refreshed action. Up to two violet beacons appear at random locations. Collected beacons return elsewhere after 4–9 seconds. Uncollected beacons rotate after 14–22 seconds.
+- Steer with A/D or arrows. Hold W or Up to accelerate gradually to 160 km/h. Release to coast back to 10 km/h, or use S or Down to slow more quickly. Hold Ctrl + A to drift left or Ctrl + D to drift right with fiery tire sparks and steam. Releasing a drift leaves boost under manual control. Touch screens have matching W and S controls.
+- Boost and Hop start ready. Boost refreshes ten seconds after activation and Hop after five seconds, even during slow motion or respawn. Press again to use a refreshed action. Up to two violet beacons appear at random locations. Collected beacons return elsewhere after 4–9 seconds. Uncollected beacons rotate after 14–22 seconds.
 - **Boost** (gold bolt, Shift) gives three seconds of acceleration up to about 263 km/h. Braking cancels it.
 - **Hop** (mint arrow, Space) lifts the bike over energy walls. Tires follow the road through ramp crests until you activate Hop.
 - **Zoned** (violet hourglass, E) slows the whole arena to half speed for two seconds. Another charge cannot extend it while active.

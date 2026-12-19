@@ -1,11 +1,13 @@
-import {refreshSeconds} from './powers.js'
+import {boostRefresh,hopRefresh} from './powers.js'
 import {drivetrain} from './road.js'
 import {ground} from './maps.js'
 // Fixed-step arcade dynamics. Bank loads the tires before the heading changes.
 export const ease=(rate,dt)=>1-Math.exp(-rate*dt)
 const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
 const gravity=17.5
-// Relative to the original chassis. Keep gravity and steady-state speeds unchanged.
+// Speeds in m/s. Boost retains its original three-second power curve.
+export const cruiseSpeed=10/3.6
+const throttleSpeed=160/3.6
 const previousMass=1.25
 const mass=previousMass*1.25
 export const brakeDeceleration=34/mass
@@ -34,7 +36,7 @@ export function ride(p,k,dt,c=null){
  const pressed=k&~p.held
  p.held=k
  const wasBoosting=p.boost
- if(grounded&&(pressed&16)&&p.hop)p.hopCD=refreshSeconds
+ if(grounded&&(pressed&16)&&p.hop)p.hopCD=hopRefresh
  if(c){
   if((pressed&4)&&p.energy===1&&!p.boost)p.boostLeft=c.boostDuration
   p.boost=p.boostLeft>0
@@ -51,7 +53,7 @@ export function ride(p,k,dt,c=null){
    if(p.energy<1e-8)p.energy=0
   }
  }
- if(!wasBoosting&&p.boost)p.boostCD=refreshSeconds
+ if(!wasBoosting&&p.boost)p.boostCD=boostRefresh
  const grip=drivetrain(p,k,dt)
  const powerBand=p.manual&&!p.boost?.62+.38*Math.sin(Math.min(1,p.rev)*2.15):1
  const delivery=(1-.23*p.cut)*(1-.38*p.tc)*powerBand
@@ -64,19 +66,25 @@ export function ride(p,k,dt,c=null){
  }else if(grounded){
    if(braking){
      // A service brake holds a rolling speed. Only a full stop can stall.
-     p.v=Math.max(hard?0:Math.min(v,9),v-dt*p.pressure*(1-.17*(p.wet||0))*(hard?53/mass:brakeDeceleration))
+     p.v=Math.max(hard?0:Math.min(v,cruiseSpeed),v-dt*p.pressure*(1-.17*(p.wet||0))*(hard?53/mass:brakeDeceleration))
    }else{
      // Separate rolling drag from scrub under load. Releasing boost
      // leaves a coast phase rather than snapping back to cruise speed.
-     const cruise=p.boost?73:drifting?(k&32?48:41):(k&32?45:36)
+     const cruise=p.boost?73:k&32?throttleSpeed:cruiseSpeed
      const drag=2.3+.0026*v*v
      const scrub=Math.abs(p.yaw)*v*(drifting?.03:.083+.29*Math.abs(p.slip))
-     const drive=clamp((cruise-v)*(p.boost?3.6:2.5)+2.3+.0026*cruise*cruise,0,p.boost?83:34)
+     const drive=clamp((cruise-v)*(p.boost?3.6:2.5)+2.3+.0026*cruise*cruise,0,p.boost?83:20)
      // Match the existing straight-line boost curve within the same energy budget.
-     const thrust=(drive-drag)*(drive>drag?delivery:1)
+     // Engine braking eases off as the bike reaches the selected speed.
+     const coast=Math.min(12,Math.max(0,v-cruise)*2)
+     const thrust=(drive-drag)*(drive>drag?delivery:1)-coast
      p.v+=dt*(thrust/(p.boost&&thrust>0?previousMass:mass)-scrub/mass)
    }
    if(!braking)p.v-=slope/Math.sqrt(1+slope*slope)*gravity*dt
+   if(!hard){
+    // Allow excess boost speed to bleed off without snapping to the cap.
+    p.v=clamp(p.v,cruiseSpeed,p.boost?73:Math.max(v,throttleSpeed))
+   }
  }
  const accel=(p.v-v)/dt
  // Steer into a bank, then build cornering force as the tires load up.

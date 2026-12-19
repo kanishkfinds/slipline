@@ -19,7 +19,7 @@ for(const rate of [44100,48000]){
   assert(energy>1&&energy<30720)
  }
 }
-const dry=spawn(0),wet={...dry,wet:1}
+const dry={...spawn(0),v:32},wet={...dry,wet:1}
 for(let i=0;i<40;i++){
  move(dry,10,step);move(wet,10,step)
 }

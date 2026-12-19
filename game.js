@@ -1,6 +1,6 @@
 import {photoMode} from './photo.js'
 import {conditions} from './road.js'
-import {powers,available,PowerLatch,refreshSeconds} from './powers.js'
+import {powers,available,PowerLatch,boostRefresh} from './powers.js'
 import {platform as portal,track} from './platform.js'
 import {padInput,steering} from './controls.js'
 import {raceRenderer,openStudio,presets} from './engine.js'
@@ -847,7 +847,7 @@ function ui(p){
  gear.style.color=p.tc>.2?'#ffbb4e':p.rev>.92?'#ff6752':'var(--cyan)'
  $('#unit').textContent=prefs.mph?'MPH':'KM/H'
  $('b').textContent=Math.round(p.dead?0:p.v*(prefs.mph?2.236936:3.6))
- $('#charge').style.width=(p.dead?0:p.boost?p.energy:1-p.boostCD/refreshSeconds)*100+'%';$('#charge').style.background=itemColors[0]
+ $('#charge').style.width=(p.dead?0:p.boost?p.energy:1-p.boostCD/boostRefresh)*100+'%';$('#charge').style.background=itemColors[0]
  $('#fuel').textContent=p.boost?'BOOST '+(p.energy*3).toFixed(1)+'s':''
  $('#jump').textContent=p.brake?'SLOW':p.drift?(p.driftCharge>=.45?'DRIFT FIRE!':'DRIFT'):p.air?'HOP':''
  const look=$('#look')

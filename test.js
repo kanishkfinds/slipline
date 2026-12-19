@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {game,tick,move,step,spawn} from './sim.js'
 import {WebSocket} from 'ws'
 import {once} from 'node:events'
-let p=Object.assign(spawn(0),{energy:1,hop:true})
+let p=Object.assign(spawn(0),{v:32,energy:1,hop:true})
 for(let i=0;i<60;i++)move(p,4,step)
 assert(p.v>70&&p.energy<.7)
 for(let i=0;i<20;i++)move(p,16,step)
@@ -92,7 +92,7 @@ console.log('All four wheel assemblies stay within their rotating envelopes')
 
 import {follow} from './handling.js'
 function replay(fps,map){
- const p=spawn(0,0,0,map),camera={},samples=[]
+ const p={...spawn(0,0,0,map),v:32},camera={},samples=[]
  let pending=0,n=0
  for(let frame=0;frame<fps*4;frame++){
   pending+=1/fps
@@ -112,15 +112,15 @@ for(const map of maps.keys()){
  assert(Math.abs(samples[3][5])<.01)
 }
 const baseline=replay(60,10)
-assert(baseline[1][2]>13&&baseline[1][2]<14,'heavier bike still decelerating after one second')
-assert(baseline[0][3]>.22&&baseline[0][3]<.28&&baseline[1][3]<0&&Math.abs(baseline[2][3])<.01)
+assert.equal(baseline[1][2],10/3.6)
+assert(baseline[0][3]>.20&&baseline[0][3]<.28&&baseline[1][3]<0&&Math.abs(baseline[2][3])<.01)
 assert(Math.abs(baseline[2][5])<.07)
 console.log('Matched four-second slalom and camera samples at 20–144 FPS')
 
 for(const head of [true,false]){
  const round=game(),[a,b]=round.bikes
- Object.assign(a,{x:0,z:head?1:0,a:0,shield:0})
- Object.assign(b,{x:head?0:1,z:head?-1:0,a:head?Math.PI:0,shield:0})
+ Object.assign(a,{x:0,z:head?1:0,a:0,v:32,shield:0})
+ Object.assign(b,{x:head?0:1,z:head?-1:0,a:head?Math.PI:0,v:32,shield:0})
  tick(round,{0:0,1:0})
  if(head)assert(a.dead&&b.dead&&a.reason==='HEAD ON')
  else assert(!a.dead&&!b.dead&&b.x-a.x>1&&a.v<32)
@@ -130,7 +130,7 @@ for(let i=0;i<210;i++){move(launch,4,step);peak=Math.max(peak,launch.air)}
 assert.equal(peak,0)
 console.log('Head-on impact, glancing contact and grounded Cherrywood crest passed')
 
-const rider=spawn(0),rig={}
+const rider={...spawn(0),v:32},rig={}
 const startHeading=rider.a
 function drive(frames,keys){
  for(let i=0;i<frames;i++){
@@ -141,7 +141,7 @@ function drive(frames,keys){
 drive(10,2)
 assert(rider.roll>.09&&rider.a-startHeading<.1,'lean must lead the turn')
 drive(50,2)
-assert(rig.bank>.10&&rig.bank<.14&&rider.a-rig.heading>.30)
+assert(rig.bank>.08&&rig.bank<.14&&rider.a-rig.heading>.30)
 const turnBank=rig.bank
 drive(20,0)
 assert(rider.roll<.09&&rig.bank>turnBank,'camera should settle after the rider')
@@ -166,7 +166,7 @@ console.log('Cherrywood rider stays planted and deliberate Hop clears the surfac
 
 import {Orbit} from './orbit.js'
 // Reverse a sustained turn, with the camera continuing through the apex.
-const flick=spawn(0),chase={}
+const flick={...spawn(0),v:32},chase={}
 let crossed=0
 for(let n=0;n<100;n++){
  move(flick,n<60?2:1,step)
@@ -219,7 +219,7 @@ console.log('360° drag, world heading, recenter, rear view and wall clearance p
 import {Group} from 'three'
 import {tireSparks} from './effects.js'
 const sparkRoot=new Group(),pool=tireSparks(sparkRoot)
-const sliding=Object.assign(spawn(0),{pressure:1})
+const sliding=Object.assign(spawn(0),{v:32,pressure:1})
 function sparkFrame(){
  pool.emit(sliding,sliding,0,-1,()=>0,1/30,1)
  pool.update(1/30)
@@ -255,8 +255,8 @@ for(let level=0;level<levels.length;level++)for(let botStyle=0;botStyle<botStyle
 console.log('Game modes, custom time, bot counts, bot skills and bot styles passed')
 
 for(const dir of [1,2]){
- const drifter=spawn(0)
- for(let i=0;i<60;i++)move(drifter,dir|256,step)
+ const drifter={...spawn(0),v:36}
+ for(let i=0;i<60;i++)move(drifter,dir|256|32,step)
  assert.equal(drifter.drift,dir===1?-1:1)
  assert(Math.abs(drifter.slip)>.14&&drifter.v>34&&drifter.driftCharge>.45)
  move(drifter,0,step)
@@ -269,7 +269,7 @@ for(const dir of [1,2]){
  assert.equal(drifter.boost,true)
 }
 const fireRoot=new Group(),firePool=tireSparks(fireRoot)
-const driftBike=Object.assign(spawn(0),{drift:1,driftCharge:.9,slip:.25})
+const driftBike=Object.assign(spawn(0),{v:32,drift:1,driftCharge:.9,slip:.25})
 firePool.emit(driftBike,driftBike,0,-1,()=>0,1/30,1)
 firePool.update(1/30)
 assert(fireRoot.children[0].visible&&fireRoot.children[1].visible)
@@ -305,28 +305,42 @@ for(const bots of [2,9]){
 console.log('Cherrywood survival opening passed with two and nine CPU riders')
 
 // A quarter more mass changes response time without changing the speed targets.
-for(const [keys,force] of [[8,-34],[128,-53],[32,34-2.3-.0026*32**2]]){
- const bike=Object.assign(spawn(0),{pressure:1})
+for(const [keys,force] of [[8,-34],[128,-53],[32,20-2.3-.0026*32**2]]){
+ const bike=Object.assign(spawn(0),{v:32,pressure:1})
  move(bike,keys,step)
  assert(Math.abs(bike.v-(32+force*step/(1.25*1.25)))<1e-8)
 }
-for(const [keys,target] of [[0,36],[32,45],[4,73]]){
+for(const [keys,target] of [[0,10/3.6],[32,160/3.6],[4,73]]){
  const bike=Object.assign(spawn(0),{v:target,energy:1})
  move(bike,keys,step)
  assert.equal(bike.v,target)
 }
 console.log('Heavier chassis response and steady cruising, throttle and boost speeds passed')
 
+// Sample a flat lane at one-second intervals, including a throttle release.
+const throttle={...spawn(0),x:190,z:190,a:0}
+const speeds=[]
+for(const input of [0,32,32,32,32,32,32,0,0,0,0,0,0]){
+ for(let tick=0;tick<60;tick++)move(throttle,input,step)
+ speeds.push(Math.round(throttle.v*3.6))
+}
+assert.equal(speeds[0],10)
+assert.equal(speeds[6],160)
+assert.equal(speeds[12],10)
+for(let i=1;i<=6;i++)assert(speeds[i]>speeds[i-1]&&speeds[i]-speeds[i-1]<50)
+for(let i=7;i<=12;i++)assert(speeds[i]<=speeds[i-1])
+console.log('Cruise, gradual W acceleration and coast-down passed',speeds.join(' '))
+
 const flatBike=()=>Object.assign(spawn(0,0,0,0),{x:190,z:0,a:0,v:36})
 const stopping=flatBike(),turning=flatBike(),boosting=Object.assign(flatBike(),{energy:1})
 for(let i=0;i<165;i++){
- if(stopping.v>9)move(stopping,8,step)
+ if(stopping.v>10/3.6)move(stopping,8,step)
  if(i<60)move(turning,2,step)
  move(boosting,4,step)
 }
-assert.equal(stopping.v,9)
-assert(-stopping.z>29&&-stopping.z<31)
-assert(turning.a>.88&&turning.a<.95)
+assert.equal(stopping.v,10/3.6)
+assert(-stopping.z>31&&-stopping.z<33)
+assert(turning.a>1.06&&turning.a<1.13)
 assert(boosting.v>72.99&&boosting.v<=73)
 console.log('Braking distance, loaded turn and full boost speed passed')
 
@@ -338,7 +352,7 @@ for(const mode of Object.keys(modes)){
  assert(match.items.length&&match.items.every(item=>item.type===2))
  match.items=[]
  assert(bike.energy===1&&bike.hop&&!bike.zoned)
- drive(1,4|64);assert(bike.boost&&!match.slow&&bike.boostCD===5)
+ drive(1,4|64);assert(bike.boost&&!match.slow&&bike.boostCD===10)
  drive(29,4)
  drive(1,4|16);assert(bike.air&&!bike.hop&&bike.hopCD===5)
  const item={x:bike.x,z:bike.z,type:2,cd:0,remaining:20}
@@ -351,9 +365,11 @@ for(const mode of Object.keys(modes)){
  drive(1,84);assert.equal(match.slow,0)
  assert(Math.abs(start-match.time-1)<1e-7)
  drive(147,84);assert(bike.boostCD>0&&!bike.energy)
- drive(1,84);assert(bike.energy===1&&!bike.boost&&!bike.hop)
+ drive(1,84);assert(bike.energy===0&&!bike.boost&&!bike.hop)
  drive(29,84);assert(!bike.hop)
  drive(1,84);assert(bike.hop&&!bike.air)
+ drive(269,84);assert(!bike.energy&&bike.boostCD>0)
+ drive(1,84);assert(bike.energy===1&&!bike.boost)
  drive(1);drive(1,20);assert(bike.boost&&bike.air)
 }
 for(const mode of ['timed','survival']){
@@ -366,12 +382,12 @@ for(const mode of ['timed','survival']){
 for(const hop of [true,false]){
  const match=game(0,0,{bots:1})
  const [a,b]=match.bikes
- Object.assign(a,{x:0,z:14,a:0,shield:0,hop})
+ Object.assign(a,{x:0,z:14,v:32,a:0,shield:0,hop})
  b.trail=[[-4,0,61,0],[4,0,60.5,0]]
  for(let i=0;i<32;i++)tick(match,{0:hop?16:0,1:0})
  assert.equal(!!a.dead,!hop)
 }
-console.log('Independent five-second refresh, two-second Zoned, respawn and trail clearance passed')
+console.log('Ten-second Boost and five-second Hop refresh, two-second Zoned, respawn and trail clearance passed')
 
 import {PowerLatch} from './powers.js'
 const taps=new PowerLatch()
