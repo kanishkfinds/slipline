@@ -3,12 +3,16 @@ import {ground} from './maps.js'
 export const ease=(rate,dt)=>1-Math.exp(-rate*dt)
 const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
 const gravity=17.5
-// Relative to the original chassis. Keep gravity and steady-state speeds unchanged.
+// Shared speed targets in km/h and rates in m/s².
+export const driveRules=Object.freeze({
+ minSpeed:22, cruiseSpeed:40, speed:150, boostSpeed:220,
+ acceleration:12, braking:14, coast:6.5, boostAcceleration:40
+})
 const previousMass=1.25
 const mass=previousMass*1.25
-export const brakeDeceleration=34/mass
+export const brakeDeceleration=driveRules.braking
 export function ride(p,k,dt,c=null){
- const hard=!!(k&128),braking=hard||!!(k&8),grounded=p.air===0
+ const braking=!!(k&8),grounded=p.air===0
  const steer=Number(!!(k&2))-Number(!!(k&1))
  const driftKey=!!(k&256)
  p.driftDir??=0;p.driftCharge??=0
@@ -26,7 +30,6 @@ export function ride(p,k,dt,c=null){
  const counter=effTurn*p.yaw<0
  p.turn+=(effTurn-p.turn)*ease(!effTurn?7:counter?17:11,dt)
  p.brake=braking?p.brake+dt:0
- p.hard=!c&&hard
  p.pressure+=((braking?1:0)-p.pressure)*ease(braking?15:22,dt)
  // A pickup arms one press. Holding a key across a pickup cannot spend it.
  const pressed=k&~p.held
@@ -49,27 +52,11 @@ export function ride(p,k,dt,c=null){
  }
  const v=p.v
  const base=ground(p.map,p.x,p.z)
- const slope=(ground(p.map,p.x+Math.sin(p.a),p.z-Math.cos(p.a))-base)
- if(c){
-  const drive=braking?-c.braking:p.boost?c.boostAcceleration:k&32?c.acceleration:0
-  p.v=clamp(v+drive*dt,c.minSpeed/3.6,(p.boost?c.boostSpeed:c.speed)/3.6)
- }else if(grounded){
-   if(braking){
-     // A service brake holds a rolling speed. Only a full stop can stall.
-     p.v=Math.max(hard?0:Math.min(v,9),v-dt*p.pressure*(hard?53/mass:brakeDeceleration))
-   }else{
-     // Separate rolling drag from scrub under load. Releasing boost
-     // leaves a coast phase rather than snapping back to cruise speed.
-     const cruise=p.boost?73:drifting?(k&32?48:41):(k&32?45:36)
-     const drag=2.3+.0026*v*v
-     const scrub=Math.abs(p.yaw)*v*(drifting?.03:.083+.29*Math.abs(p.slip))
-     const drive=clamp((cruise-v)*(p.boost?3.6:2.5)+2.3+.0026*cruise*cruise,0,p.boost?83:34)
-     // Match the existing straight-line boost curve within the same energy budget.
-     const thrust=drive-drag
-     p.v+=dt*(thrust/(p.boost&&thrust>0?previousMass:mass)-scrub/mass)
-   }
-   if(!braking)p.v-=slope/Math.sqrt(1+slope*slope)*gravity*dt
- }
+ const drive=c??driveRules
+ const target=(braking?drive.minSpeed:p.boost?drive.boostSpeed:k&32?drive.speed:drive.cruiseSpeed)/3.6
+ const rate=braking?drive.braking:p.boost?drive.boostAcceleration:v>target?drive.coast:drive.acceleration
+ const cap=(p.boost?drive.boostSpeed:drive.speed)/3.6
+ p.v=clamp(v+clamp(target-v,-rate*dt,rate*dt),drive.minSpeed/3.6,cap)
  const accel=(p.v-v)/dt
  // Steer into a bank, then build cornering force as the tires load up.
  // A quick tap moves the rider without snapping the bike around.

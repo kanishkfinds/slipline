@@ -1,11 +1,10 @@
-// SI units except the three speed settings, which are in km/h.
+// SI units except speed targets, which are in km/h.
 import {blocked} from './maps.js'
 import {available} from './powers.js'
-import {ride} from './handling.js'
+import {ride,driveRules} from './handling.js'
 
 export const cycleRules=Object.freeze({
- minSpeed:22, speed:100, boostSpeed:135, spawnSpeed:68,
- acceleration:12, braking:14, boostAcceleration:26, boostDuration:2,
+ ...driveRules, boostDuration:2,
  hopDuration:.55, hopHeight:2.35, clearance:1.28, zonedDuration:5, slowScale:.7,
  yaw:2.95, cornerSpeed:25, lives:3, shield:2, respawn:1.6,
  trailLife:5, trailWidth:1, trailInterval:.05, rearOffset:1.04,
@@ -14,7 +13,7 @@ export const cycleRules=Object.freeze({
 })
 
 export function prepareCycle(p,c){
- p.v=c.spawnSpeed/3.6
+ p.v=c.cruiseSpeed/3.6
  p.shield=c.shield
  p.boostLeft=p.hopLeft=0
  return p

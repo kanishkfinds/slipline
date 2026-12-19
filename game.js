@@ -379,7 +379,6 @@ function begin(){
   firstMatch=false;track('mode_selected',{mode:g.mode})
   if(room||socket)track('multiplayer_connected')
  }
- $('[data-k="128"]').hidden=!!g.cycle
  $('#config').hidden=!!(room||socket)
  $('#config').textContent='Pause'
 
@@ -624,7 +623,7 @@ function sync(data){
  Object.assign(p,b)
  })
 }
-const codes={KeyB:128,KeyE:64,KeyA:1,ArrowLeft:1,KeyD:2,ArrowRight:2,ShiftLeft:4,ShiftRight:4,KeyS:8,ArrowDown:8,Space:16,KeyW:32,ArrowUp:32,ControlLeft:256,ControlRight:256}
+const codes={KeyE:64,KeyA:1,ArrowLeft:1,KeyD:2,ArrowRight:2,ShiftLeft:4,ShiftRight:4,KeyS:8,ArrowDown:8,Space:16,KeyW:32,ArrowUp:32,ControlLeft:256,ControlRight:256}
 const steerTick=steering(),localTaps=new PowerLatch()
 let buttons=0,pad={mask:0,steer:0},touchDir=0,sensitivity=1
 function press(k,on){
@@ -794,7 +793,7 @@ function ui(p){
  $('b').textContent=Math.round(p.dead?0:p.v*3.6)
  $('#charge').style.width=p.energy*100+'%';$('#charge').style.background=itemColors[0]
  $('#fuel').textContent=p.boost?'BOOST '+(p.energy*(g.cycle?.boostDuration??3)).toFixed(1)+'s':''
- $('#jump').textContent=g.cycle&&p.air?'HOP':p.brake?'BRAKE':p.drift?(p.driftCharge>=.45?'DRIFT FIRE!':'DRIFT'):p.air?'HOP':''
+ $('#jump').textContent=g.cycle&&p.air?'HOP':p.brake?'SLOW':p.drift?(p.driftCharge>=.45?'DRIFT FIRE!':'DRIFT'):p.air?'HOP':''
  const look=$('#look')
  look.hidden=!(replaying||orbit.rear||orbit.pointer!==null)||!!p.dead
  if(!look.hidden)look.textContent=replaying?'REPLAY':orbit.rear?'REAR VIEW':'FREE LOOK'
@@ -834,7 +833,7 @@ function ui(p){
   $('#again').textContent='Rematch'
  }
  }else{
- $('#message').textContent=countdown>0?Math.ceil(countdown):p.out?(g.cycle?p.reason+' · ':'')+'OUT · Watching '+riderLabel(watched()):p.dead?p.reason:p.hard?'RELEASE TO AVOID STALL':performance.now()<until?notify:''
+ $('#message').textContent=countdown>0?Math.ceil(countdown):p.out?(g.cycle?p.reason+' · ':'')+'OUT · Watching '+riderLabel(watched()):p.dead?p.reason:performance.now()<until?notify:''
  }
  radar.fillStyle='#0b0927';radar.fillRect(0,0,280,280);radar.strokeStyle='#a558bc';radar.strokeRect(1,1,278,278)
  radar.save();radar.translate(140,140);radar.scale(.31,.31)

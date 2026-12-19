@@ -7,7 +7,7 @@ fs.mkdirSync('output',{recursive:true})
 ;(async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--enable-unsafe-swiftshader']})
  try{
-  const p=await browser.newPage({viewport:{width:800,height:480}})
+  const p=await browser.newPage({viewport:{width:800,height:480},hasTouch:true,isMobile:true})
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
   await p.addInitScript(()=>{
@@ -30,7 +30,25 @@ fs.mkdirSync('output',{recursive:true})
   const advance=n=>p.evaluate(n=>window.advance(n),n)
   const click=id=>p.evaluate(id=>document.getElementById(id).click(),id)
   await advance(6)
-  for(const [dir,length,coast,name,key] of [['a',13,140,'Zoned','e'],['d',19,264,'Hop','Space']]){
+  await click('start')
+  const speed=async()=>Number(await p.textContent('#speed b'))
+  const hold=async bit=>{
+   const box=await p.locator('#touch [data-k="'+bit+'"]').boundingBox()
+   await p.mouse.move(box.x+box.width/2,box.y+box.height/2)
+   await p.mouse.down()
+  }
+  await advance(12);assert.equal(await speed(),40)
+  await hold(32);await advance(60)
+  const midway=await speed();assert(midway>=78&&midway<=84)
+  await advance(102);assert.equal(await speed(),150)
+  await p.mouse.up();await advance(6)
+  await hold(4);await advance(42);assert.equal(await speed(),220)
+  await p.mouse.up()
+  await hold(8);await advance(162);assert.equal(await speed(),22)
+  await p.mouse.up();await advance(36);assert.equal(await speed(),40)
+  console.log('On-screen controls reached 40, '+midway+', 150, 220, 22 and 40 km/h')
+  await click('home')
+  for(const [dir,length,coast,name,key] of [['a',6,460,'Zoned','e'],['d',10,876,'Hop','Space']]){
    await click('start')
    assert.equal(await p.locator('#inventory .ready').count(),0)
    await p.keyboard.down(dir);await advance(length);await p.keyboard.up(dir)

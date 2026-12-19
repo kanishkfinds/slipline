@@ -6,7 +6,7 @@ export function padInput(pad, sensitivity){
  const x=pad.axes[0]||0
  const steer=held(14)?-1:held(15)?1:Math.sign(x)*Math.min(1,Math.max(0,Math.abs(x)-.12)*sensitivity/.88)
  return {steer,mask:(held(0)?4:0)|(held(1)?8:0)|(held(2)?256:0)|(held(3)?16:0)|
- (held(4)?64:0)|(held(6)?128:0)|(held(7)?32:0)}
+ (held(4)?64:0)|(held(6)?8:0)|(held(7)?32:0)}
 }
 export function steering(){
  let fraction=0,last=0
