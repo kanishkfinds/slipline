@@ -41,8 +41,8 @@ export function terrainProps(root,g,height){
   landmarks.update(t)
   for(const {items,icons,ring} of groups){
    let n=0,m=0
-   for(const {x,z,cd} of items){
-    const age=(g.mode==='rush'?4:12)-cd
+   for(const {x,z,cd,delay} of items){
+    const age=delay?delay-cd:1
     if(cd&&age>.36)continue
     const y=height(x,z)
     if(!cd){

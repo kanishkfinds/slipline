@@ -163,7 +163,7 @@ export function scenery(root,index,height){
  box(0x09122b,s*453,45,0,8,95,910)
  }
  for(let i=0;i<88;i++){
- const pos=(i%22-10.5)*43,side=(i<44?-1:1)*(458+rand()*40)
+ const pos=(i%22-10.5)*21.5,side=(i<44?-1:1)*(233+rand()*20)
  let x=i%44<22?pos:side,z=i%44<22?side:pos
  landmark(x,-2,z,1.3+rand()*2)
  }

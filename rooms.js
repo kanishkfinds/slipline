@@ -1,5 +1,5 @@
 import {Peer} from 'peerjs'
-const prefix='slipline-v1-'
+const prefix='slipline-v2-'
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export function roomCode(){
  return Array.from(crypto.getRandomValues(new Uint8Array(7)),n=>alphabet[n%32]).join('')

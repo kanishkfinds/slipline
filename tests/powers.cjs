@@ -1,5 +1,4 @@
-// Drive the Pacific Dusk starting lane using real keyboard events. Only the
-// frame clock is controlled so the turns hit the same beacons on slower GPUs.
+// Fix the solo seed so the first randomly placed beacon is in the rider's path.
 const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
@@ -11,6 +10,7 @@ fs.mkdirSync('output',{recursive:true})
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
   await p.addInitScript(()=>{
+   Math.random=()=>5869/4294967296
    localStorage.setItem('slipline.prefs.v1',JSON.stringify({map:10,solo:{bots:0}}))
    localStorage.setItem('slipline.blackout','{"tier":0}')
    const jobs=new Map()
@@ -44,7 +44,7 @@ fs.mkdirSync('output',{recursive:true})
   assert.equal(await p.locator('#inventory .ready').filter({hasText:/Boost|Hop/}).count(),2)
   await click('home')
   await click('start')
-  await advance(100)
+  await advance(135)
   assert.equal(await ready(),3)
   await p.keyboard.press('e')
   await advance(18)

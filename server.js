@@ -14,7 +14,7 @@ new WebSocketServer({server,maxPayload:64}).on('connection',(s,req)=>{
  const params=new URL(req.url,'http://localhost').searchParams
  const map=Math.abs(Number(params.get('map'))|0)%maps.length,lives=params.get('survival')==='1'?5:0
  const key=map+'/'+lives+'/'+(params.get('room')||'public')
- if(!rooms.has(key))rooms.set(key,{g:game(map,lives),clients:new Map(),inputs:{}})
+ if(!rooms.has(key))rooms.set(key,{g:game(map,lives,{bots:9}),clients:new Map(),inputs:{}})
  const r=rooms.get(key),id=r.g.bikes.findIndex(b=>!r.clients.has(b.id))
  if(id<0)return s.close(4000,'Full')
  s.kind=Number(params.get('bike'))&3;r.g.bikes[id].kind=s.kind
@@ -36,9 +36,9 @@ setInterval(()=>{
  for(const [id,s] of r.clients)r.inputs[id]=s.taps.read(s.keys)
  tick(r.g,r.inputs)
  if(n%3)continue
- const packet=JSON.stringify({time:r.g.time,slow:r.g.slow,cd:r.g.items.map(i=>+i.cd.toFixed(2)),players:[...r.clients.keys()],bikes:r.g.bikes.map(({trail,...b})=>({...b,tail:trail.at(-1)}))})
+ const packet=JSON.stringify({time:r.g.time,slow:r.g.slow,items:r.g.items,players:[...r.clients.keys()],bikes:r.g.bikes.map(({trail,...b})=>({...b,tail:trail.at(-1)}))})
  for(let s of r.clients.values())if(s.bufferedAmount<65536)s.send(packet)
- if(!r.g.time){if(!r.end)r.end=now;if(now-r.end>6000){r.g=game(r.g.map,r.g.lives);for(const [id,client] of r.clients)r.g.bikes[id].kind=client.kind;r.end=0}}
+ if(!r.g.time){if(!r.end)r.end=now;if(now-r.end>6000){r.g=game(r.g.map,r.g.lives,{bots:9});for(const [id,client] of r.clients)r.g.bikes[id].kind=client.kind;r.end=0}}
  }
  }
 },8)

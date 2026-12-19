@@ -45,7 +45,7 @@ export function world(scene,floor){
  const sun=new T.DirectionalLight(0xffffff,2.4),rim=new T.DirectionalLight(0xffffff,3.4),fill=new T.DirectionalLight(0xd3f5ff,1.45)
  sun.position.set(3,6,4);rim.position.set(1,3,-4);fill.position.set(-6,2,3)
  scene.add(skyLight,sun,rim,fill)
- const uniforms={circuit:{value:0},highBeam:{value:0},storm:{value:0},atlas:{value:skies[0]},row:{value:0},yaw:{value:0},garage:floor.uniforms.menu,haze:{value:new T.Color()},
+ const uniforms={highBeam:{value:0},storm:{value:0},atlas:{value:skies[0]},row:{value:0},yaw:{value:0},garage:floor.uniforms.menu,haze:{value:new T.Color()},
  albedo:{value:asphalt},roadTint:{value:new T.Color()},wet:{value:0},aspect:{value:1},focal:{value:1},pitch:{value:0},horizonRoll:{value:new T.Vector2(1,0)}}
  Object.assign(floor.uniforms,uniforms)
  const bg=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({depthWrite:false,depthTest:false,uniforms,
@@ -104,7 +104,7 @@ export function world(scene,floor){
 
 export const pavement=horizon+`
  varying vec3 pos;
- uniform float menu,wet,tier,zone,highBeam,circuit;
+ uniform float menu,wet,tier,zone,highBeam;
  uniform vec4 lamp,rivals[3];
  uniform vec3 blast,accent,roadTint,team,spill,spillPosition;
  uniform sampler2D albedo,shadowMask;
@@ -147,36 +147,7 @@ export const pavement=horizon+`
  col*=.21+.79*smoothstep(.0,.53,abs(local.y)+max(0.,abs(local.x)-1.21));
  col*=.5+.5*smoothstep(0.,.36,abs(abs(local.x)-1.)+abs(local.y));
  }else{
- // The rounded circuit is painted on the deck so banks, reflections
- // and headlights share the original surface without a second mesh.
- if(circuit>.5){
-  vec2 q=abs(pos.xz)-310.;
-  vec2 arc=max(q,vec2(0.));
-  float lane=length(arc)+min(max(q.x,q.y),0.)-65.;
-  float across=abs(lane);
-  float aa=max(.04,fwidth(lane));
-  float along=q.x>q.y?pos.z:pos.x;
-  if(min(q.x,q.y)>0.)along=65.*atan(arc.y,arc.x);
-  float tarmac=1.-smoothstep(19.-aa,19.+aa,across);
-  vec3 asphalt=mix(col*.38,vec3(.078,.089,.112),.36)+vec3(grain*.052);
-  asphalt+=refl*(.06+.29*puddle)*exp(1.9*ray.y/d);
-  float racingLine=exp(-.14*pow(abs(across-2.8),2.));
-  asphalt*=1.-.23*racingLine;
-  col=mix(col,asphalt,tarmac);
-  float stripe=1.-smoothstep(.13,.13+aa,abs(across-18.2));
-  float dash=step(.56,fract(along/10.))*(1.-smoothstep(.08,.08+aa,abs(across-6.)));
-  float curb=1.-smoothstep(.92,.92+aa,abs(across-20.));
-  vec3 paint=mix(vec3(.85,.054,.076),vec3(.94,.98,1.),step(.5,fract(along/7.)));
-  float clarity=1.-smoothstep(95.,225.,d);
-  col=mix(col,paint,curb*clarity*.9);
-  col=mix(col,vec3(.93,.97,.99),max(stripe,dash*.63)*clarity);
-  col+=accent*.57*exp(-2.*abs(across-21.25))*clarity;
-  if(pos.x<0.&&abs(pos.z)<2.4&&across<18.){
-   float check=mod(floor(lane/1.2)+floor(pos.z/1.2),2.);
-   col=mix(col,vec3(.024+.9*check),.86);
-  }
- }
- col*=1.-.52*texture2D(shadowMask,vec2(.5)+pos.xz/900.).a;
+ col*=1.-.52*texture2D(shadowMask,vec2(.5)+pos.xz/450.).a;
  vec2 rel=pos.xz-lamp.xy,dir=lamp.zw;
  float front=dot(dir,rel),side=abs(dot(vec2(-dir.y,dir.x),rel));
  if(row<0.){

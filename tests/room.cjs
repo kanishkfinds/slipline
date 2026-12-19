@@ -23,6 +23,12 @@ const assert=require('node:assert/strict')
    await p.addInitScript(({port,i})=>{
     localStorage.setItem('slipline.blackout','{"tier":0}')
     localStorage.setItem('slipline.prefs.v1',JSON.stringify({map:11,bike:i}))
+    // Record the first live beacon drawn on each peer's minimap.
+    const fill=CanvasRenderingContext2D.prototype.fillRect
+    CanvasRenderingContext2D.prototype.fillRect=function(x,y,w,h){
+     if(this.canvas.id==='radar'&&w===12&&h===12)window.beacon??=[x,y]
+     return fill.apply(this,arguments)
+    }
     const get=window.fetch
     window.fetch=(url,...rest)=>String(url).includes('/peerjs/id')?Promise.resolve(new Response('rider-'+i)):get(url,...rest)
     window.WebSocket=class extends WebSocket{
@@ -35,7 +41,7 @@ const assert=require('node:assert/strict')
   }))
   const [host,...guests]=pages
   await host.evaluate(()=>document.querySelector('#mode').click())
-  await host.selectOption('#rule','cycle')
+  await host.selectOption('#rule','timed')
   await host.selectOption('#seats','4')
   assert.equal(await host.inputValue('#bots'),'0')
   await host.evaluate(()=>{document.querySelector('#options form').requestSubmit();document.querySelector('#start').click()})
@@ -45,14 +51,10 @@ const assert=require('node:assert/strict')
    await p.fill('#room',code)
    await p.evaluate(()=>document.querySelector('#start').click())
   }
-  await Promise.all(pages.map(p=>p.waitForFunction(()=>!document.querySelector('#hud').hidden&&document.querySelector('#cycleInfo').textContent.includes('Shield off'),null,{timeout:90000})))
-  await guests[1].keyboard.down('s')
-  await guests[2].keyboard.down('w')
-  await guests[1].waitForFunction(()=>document.querySelector('b').textContent==='22')
-  await guests[2].waitForFunction(()=>document.querySelector('b').textContent==='100')
-  const speeds=await Promise.all(pages.map(p=>p.textContent('b')))
-  console.log('Four WebRTC riders',speeds)
-  assert.deepEqual(speeds,['68','68','22','100'])
+  await Promise.all(pages.map(p=>p.waitForFunction(()=>window.beacon,null,{timeout:90000})))
+  const positions=await Promise.all(pages.map(p=>p.evaluate(()=>window.beacon)))
+  for(const position of positions)assert.deepEqual(position,positions[0])
+  console.log('Four WebRTC riders see the same first beacon',positions[0])
   assert.deepEqual(errors,[])
  }finally{await browser.close();relay.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

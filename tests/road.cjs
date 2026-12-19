@@ -53,19 +53,17 @@ fs.mkdirSync('output',{recursive:true})
   assert.equal(await p.textContent('#clock'),clock)
   await p.keyboard.press('Escape')
   await p.click('#home')
-  for(const mode of ['trial','race']){
+  for(const mode of ['timed','survival']){
    await p.click('#mode')
    await p.selectOption('#rule',mode)
    await p.click('#options .primary')
    await p.click('#start')
-   await p.waitForFunction(()=>document.querySelector('#power').textContent.includes('Gate 1'))
    await p.screenshot({path:'output/'+mode+'.jpg'})
    await p.keyboard.press('x')
    await p.waitForFunction(()=>document.querySelector('#gear').textContent.startsWith('M'))
-   await p.waitForFunction(()=>document.querySelector('#power').textContent.includes('Gate 2'))
    await p.click('#home')
   }
   assert.deepEqual(errors,[])
-  console.log('Photo export, manual shift, wet time trial and race gates passed')
+  console.log('Photo export, manual shift, wet Timed and Survival passed')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
