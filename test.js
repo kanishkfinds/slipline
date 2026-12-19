@@ -1,3 +1,4 @@
+import './tests/cycle.js'
 import assert from 'node:assert/strict'
 import {game,tick,move,step,spawn} from './sim.js'
 import {WebSocket} from 'ws'
@@ -229,7 +230,7 @@ for(const [kind,[,,color]] of rides.entries()){
 console.log('Tire spark ground contact, expiry and rider articulation passed')
 
 import {modes,times,levels,botStyles,settings} from './rules.js'
-assert.equal(Object.keys(modes).length,8)
+assert.equal(Object.keys(modes).length,9)
 assert(times.includes(.5)&&times.includes(15))
 assert.equal(levels.length,4)
 assert.equal(botStyles.length,3)

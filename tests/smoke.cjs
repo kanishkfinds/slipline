@@ -18,7 +18,7 @@ for(let i=0;i<12;i++){
  await click('mode')
  const mode=await p.evaluate(i=>{
  const r=document.querySelector('#rule')
- r.selectedIndex=i%8;r.dispatchEvent(new Event('change'))
+ r.selectedIndex=i%9;r.dispatchEvent(new Event('change'))
  document.querySelector('#options form').requestSubmit()
  return r.value
  },i)

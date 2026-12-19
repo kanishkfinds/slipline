@@ -1,4 +1,6 @@
+import {cycleRules} from './cycle.js'
 export const modes={
+ cycle:['Light Cycle','2–4 riders · 3 lives. Avoid all trails and walls. Most lives wins. Tied leaders face sudden death.'],
  timed:['Timed','Most KOs when the clock runs out.'],
  survival:['Survival','Five lives each. Most lives left wins. KOs break ties.'],
  knockout:['Knockout','One life. Be the last rider on the track.'],
@@ -20,6 +22,11 @@ export function settings(options={},humans=1){
  const bots=Number.isInteger(options.bots)?Math.min(10-humans,Math.max(0,options.bots)):10-humans
  const level=levels[options.level]&&Number.isInteger(options.level)?options.level:1
  const botStyle=botStyles[options.botStyle]&&Number.isInteger(options.botStyle)?options.botStyle:0
+ if(mode==='cycle'){
+  if(humans<1||humans>4)throw RangeError('Light Cycle requires 1–4 human riders')
+  const cycle={...cycleRules,...options.cycle}
+  return {mode,duration:Math.round(minutes*60),lives:cycle.lives,bots:Math.min(4-humans,Math.max(2-humans,bots)),level,botStyle,cycle,trailLife:cycle.trailLife,zone:cycle.boundary,sudden:false,winner:null,trailClock:0}
+ }
  const trailLife=mode==='maze'?14:7
  return {mode,duration:Math.round(minutes*60),lives:mode==='knockout'?1:mode==='survival'?5:0,bots,level,botStyle,trailLife}
 }

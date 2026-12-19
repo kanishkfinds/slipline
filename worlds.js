@@ -92,7 +92,7 @@ export function world(scene,floor){
 
 export const pavement=horizon+`
  varying vec3 pos;
- uniform float menu,wet,tier;
+ uniform float menu,wet,tier,zone;
  uniform vec4 lamp,rivals[3];
  uniform vec3 blast,accent,roadTint,team,spill,spillPosition;
  uniform sampler2D albedo,shadowMask;
@@ -164,6 +164,11 @@ export const pavement=horizon+`
  col+=(row< -1.5?vec3(-.011):row<0.?vec3(.034,.035,.05):vec3(.0091))*abs(pos.y);
  }
  col=mix(col,haze,smoothstep(.25,1.,d/(menu>.5?57.:600.))*.75);
+ if(zone>0. && menu<.5){
+  float margin=zone-max(abs(pos.x),abs(pos.z));
+  col=mix(col,vec3(.68,.025,.085),.68*(1.-smoothstep(-1.,.0,margin)));
+  col+=vec3(1.,.19,.07)*(1.-smoothstep(.25,1.6,abs(margin)));
+ }
  gl_FragColor=vec4(col,1.);
  }`
 

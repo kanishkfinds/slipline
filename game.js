@@ -29,6 +29,7 @@ const floorMat=new T.ShaderMaterial({uniforms:{rivals:{value:Array.from({length:
 varying vec3 pos;
 void main(){pos=position;gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}
 `,fragmentShader:pavement})
+floorMat.uniforms.zone={value:0}
 floorMat.uniforms.tier={value:2}
 const backdrop=world(scene,floorMat)
 function deck(size,n,play){
@@ -260,10 +261,14 @@ function wake(color){
  }
  return m
 }
+const shieldBand=new T.RingGeometry(1.56,1.65,48)
 const bikes=colors.map(col=>{
  const strip=wake(col),trail=ribbon(col)
- arena.add(trail,strip)
- return {trail,strip}
+ const ring=new T.Mesh(shieldBand,new T.MeshBasicMaterial({color:0x8effef,side:T.DoubleSide,transparent:true,depthWrite:false}))
+ ring.rotation.x=-Math.PI/2
+ ring.visible=false
+ arena.add(trail,strip,ring)
+ return {trail,strip,ring}
 })
 function loadBike(b){
  const slot=bikes[b.id],kind=b.kind,detail=b.id===id
@@ -374,10 +379,12 @@ function begin(){
   firstMatch=false;track('mode_selected',{mode:g.mode})
   if(room||socket)track('multiplayer_connected')
  }
+ $('[data-k="128"]').hidden=!!g.cycle
  $('#config').hidden=!!(room||socket)
  $('#config').textContent='Pause'
 
- localTaps.pending=guestTaps.pending=0
+ localTaps.pending=0
+ for(const guest of guests.values())guest.taps.pending=0
  cursor=0;beep=-1
  $('#replay').hidden=!!(room||socket)
  if(!replaying&&!room&&!socket){
@@ -391,7 +398,7 @@ function begin(){
  bakeShadows();terrain=deck(900,225,true);arena.add(terrain)
  props?.dispose();props=terrainProps(arena,g,height)
  for(const b of bikes){
-  b.dead=false
+  b.dead=false;b.ring.visible=false
   if(b.m){b.m.visible=false;b.far.visible=false}
   b.trail.visible=b.strip.visible=bikes.indexOf(b)<g.bikes.length
  }
@@ -420,10 +427,11 @@ function leave(msg=''){
 $('#home').onclick=$('#toMenu').onclick=()=>leave()
 const prefKey='slipline.prefs.v1'
 const soloRules={mode:'timed',minutes:3,bots:9,level:1,botStyle:0}
-const duelRules={mode:'timed',minutes:3,bots:0,level:1,botStyle:0}
+const duelRules={seats:2,mode:'timed',minutes:3,bots:0,level:1,botStyle:0}
 function sanitizeRules(src,dst,maxBots){
  if(!src||typeof src!=='object')return
  if(Object.hasOwn(modes,src.mode))dst.mode=src.mode
+ if([2,3,4].includes(src.seats))dst.seats=src.seats
  if(times.includes(src.minutes))dst.minutes=src.minutes
  if(Number.isInteger(src.bots))dst.bots=Math.min(maxBots,Math.max(0,src.bots))
  if(Number.isInteger(src.level)&&levels[src.level])dst.level=src.level
@@ -442,7 +450,9 @@ function savePrefs(){
  try{localStorage.setItem(prefKey,JSON.stringify({map:selected,bike:selectedBike,solo:soloRules,duel:duelRules}))}catch{}
 }
 const current=()=>online?duelRules:soloRules
-let room=null,countdown=0,guestBike=0,lastBoard=''
+let room=null,countdown=0,lastBoard=''
+const guests=new Map()
+const humanCount=()=>duelRules.mode==='cycle'?duelRules.seats:2
 const codeField=$('#room'),lobby=$('#lobby')
 function fill(selector,entries){
  const select=$(selector)
@@ -456,34 +466,42 @@ function refresh(){
  const choice=current()
  const joining=online&&codeField.value.length
  const cpuLabel=choice.bots?choice.bots+' CPU · '+levels[choice.level]:'0 CPU'
- $('#mode').textContent=joining?'Host sets the rules':modes[choice.mode][0]+' · '+formatTime(choice.minutes)+' · '+cpuLabel
+ $('#mode').textContent=joining?'Host sets the rules':modes[choice.mode][0]+(online&&choice.mode==='cycle'?' × '+humanCount():'')+' · '+formatTime(choice.minutes)+' · '+cpuLabel
  $('#mode').disabled=!!joining
  $('#start').lastChild.textContent=online?joining?'JOIN ROOM':'CREATE ROOM':'PLAY'
- $('#publicRoom').hidden=!online||location.protocol!=='http:'||!!joining
+ $('#publicRoom').hidden=choice.mode==='cycle'||!online||location.protocol!=='http:'||!!joining
  $('#room').hidden=!online
  $('#solo').setAttribute('aria-pressed',!online);$('#net').setAttribute('aria-pressed',online)
 }
 function describe(){
+ const cycle=$('#rule').value==='cycle'
+ $('#seatRow').hidden=!online||!cycle
+ const humans=online?(cycle?+$('#seats').value:2):1
+ const min=cycle?Math.max(0,2-humans):0,max=(cycle?4:10)-humans
+ const chosen=Math.min(max,Math.max(min,+$('#bots').value))
+ for(const opt of $('#bots').options)opt.disabled=+opt.value<min||+opt.value>max
+ $('#bots').value=chosen
  const bots=+$('#bots').value,lvl=+$('#difficulty').value,style=+$('#botStyle').value
  $('#difficulty').disabled=$('#botStyle').disabled=!bots
  $('#description').textContent=modes[$('#rule').value][1]
  $('#lineup').textContent=online
-  ?(bots?'2 players + '+bots+' '+levels[lvl]+' ('+botStyles[style]+') CPU riders.':'1v1 · Just you and your friend.')
+  ?cycle?humans+' human riders · '+bots+' CPU · Starts when everyone joins.':(bots?'2 players + '+bots+' '+levels[lvl]+' ('+botStyles[style]+') CPU riders.':'1v1 · Just you and your friend.')
   :(bots?'You + '+bots+' '+levels[lvl]+' ('+botStyles[style]+') CPU riders.':'Practice alone. Select Timed, Overdrive, or Long Walls.')
  const alone=!online&&!bots
- for(const opt of $('#rule').options)opt.disabled=alone&&!['timed','rush','maze'].includes(opt.value)
+ for(const opt of $('#rule').options)opt.disabled=alone&&!['cycle','timed','rush','maze'].includes(opt.value)
  if($('#rule').selectedOptions[0]?.disabled){$('#rule').value='timed';$('#description').textContent=modes.timed[1]}
 }
 $('#mode').onclick=()=>{
  const c=current()
  fill('#bots',Array.from({length:online?9:10},(_,i)=>[i,i||'Off']))
+ $('#seats').value=c.seats||2
  $('#rule').value=c.mode;$('#minutes').value=c.minutes
  $('#bots').value=c.bots;$('#difficulty').value=c.level;$('#botStyle').value=c.botStyle
  describe();$('#options').showModal()
 }
-$('#rule').onchange=$('#bots').onchange=$('#difficulty').onchange=$('#botStyle').onchange=describe
+$('#seats').onchange=$('#rule').onchange=$('#bots').onchange=$('#difficulty').onchange=$('#botStyle').onchange=describe
 $('#options form').onsubmit=()=>{
- Object.assign(current(),{mode:$('#rule').value,minutes:+$('#minutes').value,bots:+$('#bots').value,level:+$('#difficulty').value,botStyle:+$('#botStyle').value})
+ Object.assign(current(),{seats:+$('#seats').value,mode:$('#rule').value,minutes:+$('#minutes').value,bots:+$('#bots').value,level:+$('#difficulty').value,botStyle:+$('#botStyle').value})
  savePrefs();refresh()
 }
 function parseRoom(raw){
@@ -512,9 +530,12 @@ $('#copy').onclick=async()=>{
  }catch{$('#copy').textContent='Share the code above'}
 }
 function startDuelRound(){
- id=0;players=[0,1];g=game(selected,0,duelRules,2)
- g.bikes[0].kind=selectedBike;g.bikes[1].kind=guestBike&3
- room.send({g});countdown=3;lobby.close();begin()
+ id=0;players=Array.from({length:humanCount()},(_,i)=>i)
+ g=game(selected,0,duelRules,players.length)
+ g.bikes[0].kind=selectedBike
+ for(const [i,guest] of guests)g.bikes[i].kind=guest.bike
+ for(const [i] of guests)room.send({g,id:i,players},i)
+ countdown=3;lobby.close();begin()
 }
 function joinMatch(){
  const host=!codeField.value,code=codeField.value||roomCode()
@@ -524,18 +545,21 @@ function joinMatch(){
  $('#copy').hidden=true
  $('#summary').textContent=host?maps[selected].name+' · '+$('#mode').textContent:'The host chooses the map and rules.'
  lobby.showModal()
- const receive=data=>{
+ guests.clear()
+ const receive=(data,seat)=>{
   if(!room)return
   if(host){
    if(Number.isInteger(data?.bike)&&(!playing||!g.time)){
-    guestBike=data.bike&3
-    if(!playing)startDuelRound()
-   }else if(Number.isInteger(data)){
-    if(!countdown)guestTaps.update(data,room.input)
-    room.input=data&511
+    guests.set(seat,{bike:data.bike&3,input:0,taps:new PowerLatch()})
+    $('#status').textContent=(guests.size+1)+' / '+humanCount()+' riders connected'
+    if(!playing&&guests.size+1===humanCount())startDuelRound()
+   }else if(Number.isInteger(data)&&guests.has(seat)){
+    const guest=guests.get(seat)
+    if(!countdown)guest.taps.update(data,guest.input)
+    guest.input=data&511
    }
   }else if(data?.g){
-   g=data.g;id=1;players=[0,1];countdown=3;lobby.close();begin()
+   g=data.g;id=data.id??1;players=data.players??[0,1];countdown=3;lobby.close();begin()
   }else if(playing&&data?.bikes){countdown=data.countdown;sync(data)}
  }
  const status=state=>{
@@ -544,7 +568,7 @@ function joinMatch(){
    $('#copy').hidden=false;$('#copy').textContent=location.protocol==='file:'?'Copy code':'Copy invite link'
   }else if(!host)room.send({bike:selectedBike})
  }
- try{room=openRoom(host,code,receive,status,msg=>leave(msg))}catch{leave('WebRTC unavailable in this browser.')}
+ try{room=openRoom(host,code,receive,status,msg=>leave(msg),host?humanCount():2)}catch{leave('WebRTC unavailable in this browser.')}
 }
 $('#start').onclick=()=>{
  unlock()
@@ -559,8 +583,12 @@ $('#again').onclick=()=>{
 }
 function hostTick(){
  if(countdown>0)countdown=Math.max(0,countdown-step)
- else tick(g,{0:localTaps.read(keys),1:guestTaps.read(room.input)})
- if(++room.frame%3===0)room.send({time:g.time,countdown,slow:g.slow,elim:g.elim,bountyId:g.bountyId,players,cd:g.items.map(v=>v.cd),
+ else {
+  const inputs={0:localTaps.read(keys)}
+  for(const [i,guest] of guests)inputs[i]=guest.taps.read(guest.input)
+  tick(g,inputs)
+ }
+ if(++room.frame%3===0)room.send({time:g.time,trailClock:g.trailClock,zone:g.zone,sudden:g.sudden,winner:g.winner,countdown,slow:g.slow,elim:g.elim,bountyId:g.bountyId,players,cd:g.items.map(v=>v.cd),
   bikes:g.bikes.map(({trail,...b})=>({...b,tails:trail.slice(-2)}))})
 }
 $('#publicRoom').onclick=()=>{
@@ -576,7 +604,8 @@ $('#publicRoom').onclick=()=>{
 }
 function sync(data){
  players=data.players
- let reset=data.time>g.time
+ let reset=!g.cycle&&data.time>g.time
+ if(g.cycle)for(const field of ['zone','sudden','winner','trailClock'])g[field]=data[field]
  if(reset&&socket){resetRoundView();running=true;portal("gameplayStart")}
  g.time=data.time;g.slow=data.slow
  if(data.elim!==undefined)g.elim=data.elim
@@ -586,9 +615,9 @@ function sync(data){
  data.bikes.forEach((b,i)=>{
  let p=g.bikes[i],t=p.trail
  const tails=b.tails||(b.tail?[b.tail]:[])
- if(!tails.length||reset)t.length=0
+ if(!tails.length||reset||p.deaths!==b.deaths)t.length=0
  for(const pt of tails)if(!t.length||pt[2]<t.at(-1)[2])t.push(pt)
- while(t.length&&t[0][2]-g.time>life)t.shift()
+ while(t.length&&t[0][2]-(g.trailClock??g.time)>=life-1e-9)t.shift()
  if(!reset&&!b.dead&&Math.hypot(p.x-b.x,p.z-b.z)<6){
  for(let key of ['x','z','a'])b[key]+=(p[key]-b[key])*.55
  }
@@ -596,7 +625,7 @@ function sync(data){
  })
 }
 const codes={KeyB:128,KeyE:64,KeyA:1,ArrowLeft:1,KeyD:2,ArrowRight:2,ShiftLeft:4,ShiftRight:4,KeyS:8,ArrowDown:8,Space:16,KeyW:32,ArrowUp:32,ControlLeft:256,ControlRight:256}
-const steerTick=steering(),localTaps=new PowerLatch(),guestTaps=new PowerLatch()
+const steerTick=steering(),localTaps=new PowerLatch()
 let buttons=0,pad={mask:0,steer:0},touchDir=0,sensitivity=1
 function press(k,on){
  buttons=on?buttons|k:buttons&~k
@@ -720,7 +749,7 @@ function rankBikes(list){
 }
 function riderLabel(b){
  if(b.id===id)return 'You'
- if(room&&b.id<2)return 'Rival'
+ if(room&&players.includes(b.id))return players.length===2?'Rival':'Rider '+(b.id+1)
  if(socket&&players.includes(b.id))return 'Player '+(b.id+1)
  return names[b.id]||'CPU'
 }
@@ -736,7 +765,7 @@ function updateInventory(p){
  let ready=false
  slots.forEach(({badge,touch},i)=>{
   const armed=!!available(p,i)&&!p.dead
-  const active=i===0&&p.boost
+  const active=i===0?p.boost:i===1?!!p.air:!!g.slow
   ready||=armed
   badge.classList.toggle('ready',armed)
   touch.classList.toggle('ready',armed)
@@ -750,12 +779,22 @@ function ui(p){
  $('#clock').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
  $('#hud').classList.toggle('slow',g.slow>0)
  updateInventory(p)
- const livesLeft=Math.max(0,g.lives-p.deaths)
+ const info=$('#cycleInfo')
+ info.hidden=!g.cycle||!g.time
+ if(g.cycle){
+  if(g.sudden&&g.time){
+   $('#clock').textContent='SUDDEN DEATH · '+Math.ceil(g.zone*2)+' m'
+   if(!p.dead&&!g.slow)$('#power').textContent='Stay inside the red perimeter'
+  }
+  info.classList.toggle('exposed',!p.shield)
+  info.textContent='Trail '+g.trailLife+'s · '+(p.out?'OUT':p.dead?'Respawn '+p.dead.toFixed(1)+'s':p.shield?'Shield '+(Math.ceil(p.shield*10)/10).toFixed(1)+'s':'Shield off')
+ }
+ const livesLeft=g.cycle&&p.out?0:g.sudden?1:Math.max(0,g.lives-p.deaths)
  $('#stats').textContent=p.score+' KOs · '+(g.lives?livesLeft+(livesLeft===1?' life':' lives'):g.mode==='elim'?'Elim '+Math.ceil(g.elim)+'s':(socket?players.length+' online':(room?'1v1 · ':'')+g.bots+' CPU'))
  $('b').textContent=Math.round(p.dead?0:p.v*3.6)
  $('#charge').style.width=p.energy*100+'%';$('#charge').style.background=itemColors[0]
- $('#fuel').textContent=p.boost?'BOOST '+(p.energy*3).toFixed(1)+'s':''
- $('#jump').textContent=p.brake?'BRAKE':p.drift?(p.driftCharge>=.45?'DRIFT FIRE!':'DRIFT'):p.air?'HOP':''
+ $('#fuel').textContent=p.boost?'BOOST '+(p.energy*(g.cycle?.boostDuration??3)).toFixed(1)+'s':''
+ $('#jump').textContent=g.cycle&&p.air?'HOP':p.brake?'BRAKE':p.drift?(p.driftCharge>=.45?'DRIFT FIRE!':'DRIFT'):p.air?'HOP':''
  const look=$('#look')
  look.hidden=!(replaying||orbit.rear||orbit.pointer!==null)||!!p.dead
  if(!look.hidden)look.textContent=replaying?'REPLAY':orbit.rear?'REAR VIEW':'FREE LOOK'
@@ -766,9 +805,13 @@ function ui(p){
  if(!g.time){
  const ranked=rankBikes(g.bikes)
  const best=ranked[0]
- const win=best.id===p.id||(best.score===p.score&&best.deaths===p.deaths&&best.out===p.out)
+ const win=g.cycle?g.winner===p.id:best.id===p.id||(best.score===p.score&&best.deaths===p.deaths&&best.out===p.out)
  const rank=1+ranked.indexOf(p)
  $('#message').innerHTML=(win?'VICTORY':'ROUND OVER')+'<small>Rank '+rank+' / '+ranked.length+'　·　'+p.score+' KOs　·　'+p.deaths+' crashes</small>'
+ if(g.cycle){
+  const winner=g.bikes[g.winner]
+  $('#message').innerHTML=(win?'VICTORY':riderLabel(winner)+' WINS')+'<small>'+(p.reason?p.reason+' · ':'')+'Rank '+rank+' / '+ranked.length+' · '+p.score+' KOs</small>'
+ }
  const rows=ranked.slice(0,4)
  if(!rows.includes(p))rows[3]=p
  const key=rows.map(b=>b.id+':'+b.score+':'+b.deaths).join('|')
@@ -776,7 +819,7 @@ function ui(p){
   lastBoard=key
   $('#board').innerHTML=rows.map((b,i)=>{
    const pos=1+ranked.indexOf(b)
-   const tag=g.lives?(Math.max(0,g.lives-b.deaths)+'♥'):b.out?'OUT':(b.score+' KO')
+   const tag=g.cycle&&b.out?'OUT':g.cycle&&g.sudden?'1♥':g.lives?(Math.max(0,g.lives-b.deaths)+'♥'):b.out?'OUT':(b.score+' KO')
    return '<div class="row'+(b.id===id?' me':'')+'"><span><i class="dot" style="background:'+bikes[b.id].col+'"></i>'+pos+'. '+riderLabel(b)+'</span><span>'+tag+' · '+b.deaths+'✕</span></div>'
   }).join('')
  }
@@ -791,10 +834,13 @@ function ui(p){
   $('#again').textContent='Rematch'
  }
  }else{
- $('#message').textContent=countdown>0?Math.ceil(countdown):p.out?'OUT · Watching '+riderLabel(watched()):p.dead?p.reason:p.hard?'RELEASE TO AVOID STALL':performance.now()<until?notify:''
+ $('#message').textContent=countdown>0?Math.ceil(countdown):p.out?(g.cycle?p.reason+' · ':'')+'OUT · Watching '+riderLabel(watched()):p.dead?p.reason:p.hard?'RELEASE TO AVOID STALL':performance.now()<until?notify:''
  }
  radar.fillStyle='#0b0927';radar.fillRect(0,0,280,280);radar.strokeStyle='#a558bc';radar.strokeRect(1,1,278,278)
  radar.save();radar.translate(140,140);radar.scale(.31,.31)
+ if(g.sudden){
+  radar.strokeStyle='#ff5040';radar.lineWidth=8;radar.strokeRect(-g.zone,-g.zone,2*g.zone,2*g.zone)
+ }
  radar.fillStyle='#b15487'
  for(let [x,z,w,h] of maps[selected].blocks)radar.fillRect(x-w/2,z-h/2,w,h)
  for(let v of g.items)if(!v.cd){radar.fillStyle=itemColors[v.type];radar.fillRect(v.x-6,v.z-6,12,12)}
@@ -802,7 +848,9 @@ function ui(p){
  if(b.dead)continue
  radar.strokeStyle=bikes[b.id].col;radar.lineWidth=5;radar.beginPath()
  for(let [x,z] of b.trail)radar.lineTo(x,z)
- radar.stroke();radar.fillStyle=bikes[b.id].col;radar.fillRect(b.x-10,b.z-10,20,20)
+ radar.stroke()
+ if(g.cycle&&b.shield){radar.strokeStyle='#95ffef';radar.beginPath();radar.arc(b.x,b.z,20,0,Math.PI*2);radar.stroke()}
+ radar.fillStyle=bikes[b.id].col;radar.fillRect(b.x-10,b.z-10,20,20)
  if(g.mode==='bounty'&&b.id===g.bountyId){radar.strokeStyle='#ffd84d';radar.lineWidth=4;radar.strokeRect(b.x-18,b.z-18,36,36)}
  }
  radar.translate(p.x,p.z);radar.rotate(p.a);radar.beginPath();radar.moveTo(0,-40);radar.lineTo(-24,24);radar.lineTo(24,24);radar.fillStyle='white';radar.fill();radar.restore()
@@ -822,7 +870,7 @@ function lightFromTrail(p,dt){
  const d=(x-p.x)**2+(z-p.z)**2
  if(d>=near)continue
  near=d
- reflectedColor.set(bikes[b.id].col).multiplyScalar((1-Math.sqrt(d)/12)*Math.min(1,life-(time-g.time)))
+ reflectedColor.set(bikes[b.id].col).multiplyScalar((1-Math.sqrt(d)/12)*Math.min(1,life-(time-(g.trailClock??g.time))))
  uniforms.spillPosition.value.set(x,height(x,z)+.84,z)
  }
  }
@@ -850,13 +898,18 @@ function render(t){
  if(room?.host)hostTick()
  else if(!socket&&!room){
   if(g.time){
-   if(!replaying)tape.inputs[cursor]=localTaps.read(keys)
+   if(!replaying){
+    if(cursor===tape.inputs.length){
+     const larger=new Uint16Array(cursor*2);larger.set(tape.inputs);tape.inputs=larger
+    }
+    tape.inputs[cursor]=localTaps.read(keys)
+   }
    tick(g,{0:tape.inputs[cursor++]})
   }
  }
- else if(!countdown&&g.time)for(let b of g.bikes)if(!b.dead)move(b,b.id===id?keys:b.keys||0,g.slow?step/2:step)
+ else if(!countdown&&g.time)for(let b of g.bikes)if(!b.dead)move(b,b.id===id?keys:b.keys||0,step*(g.slow?(g.cycle?.slowScale??.5):1),g.cycle)
  const subject=watched()
- follow(rig,subject,g.slow?step*.5:step,view,height,g.slow)
+ follow(rig,subject,step*(g.slow?(g.cycle?.slowScale??.5):1),view,height,g.slow)
  if(rig.id!==prior.id||Math.hypot(rig.x-prior.x,rig.z-prior.z)>15)Object.assign(prior,rig)
  acc-=step
  }
@@ -886,6 +939,7 @@ function render(t){
  if(until>t&&notify.endsWith(' READY')&&(me.dead||!available(me,me.reward)||(me.reward===0&&me.boost)))until=0
  previousPick=me.pick||0;previousScore=me.score
  fx.update(dt)
+ floorMat.uniforms.zone.value=g.zone||0
  floorMat.uniforms.lamp.value.set(pose.x,pose.z,p.dead?0:Math.sin(pose.a),p.dead?0:-Math.cos(pose.a))
  floorMat.uniforms.blast.value.z*=Math.exp(-dt*5)
  for(let b of g.bikes){
@@ -906,13 +960,19 @@ function render(t){
  jet.visible=b.boost||!!b.drift;jet.scale.x=(b.boost?2.6:1.9)+Math.sin(t*.05)*.3
  jet.material.color.set(b.drift?0xff6a14:bikes[b.id].col)
  const v=blendPose(b,alpha)
+ const ring=bikes[b.id].ring
+ ring.visible=!!(g.cycle&&b.shield&&!b.dead)
+ if(ring.visible){
+  ring.position.set(v.x,height(v.x,v.z)+.24+v.air,v.z)
+  ring.material.opacity=.78+.21*Math.cos(t*.012)
+ }
  bikes[b.id].brakeLight.material.opacity=v.pressure*2.1
  if(m.userData.screenMaterial)m.userData.screenMaterial.visible=!(first&&b===p)
  m.userData.upper.visible=!(first&&b===p)
- if(m.visible)m.userData.pose(v.roll/.8,b.boost,t,b.v*dt*(g.slow?.5:1),v.pressure,v.compression,b.turn)
+ if(m.visible)m.userData.pose(v.roll/.8,b.boost,t,b.v*dt*(g.slow?(g.cycle?.slowScale??.5):1),v.pressure,v.compression,b.turn)
  const dx=Math.sin(v.a),dz=-Math.cos(v.a)
  if(m.visible&&(p===b||(p.x-v.x)**2+(p.z-v.z)**2<30*30))
- sparks.emit(v,b,dx,dz,height,dt*(g.slow?.5:1),pixelScale*presets[tier][3]*(p===b?1:.58),maps[selected].world)
+ sparks.emit(v,b,dx,dz,height,dt*(g.slow?(g.cycle?.slowScale??.5):1),pixelScale*presets[tier][3]*(p===b?1:.58),maps[selected].world)
  const front=height(v.x+dx,v.z+dz),rear=height(v.x-dx,v.z-dz)
  const slope=Math.atan((front-rear)*.5)
  const lift=.16*Math.abs(Math.sin(v.roll))
@@ -924,16 +984,16 @@ function render(t){
  const path=b.trail
  visibleTrail.length=0
  if(path.length){
- const tx=v.x-dx*1.04,tz=v.z-dz*1.04
+ const offset=g.cycle?.rearOffset??1.04,tx=v.x-dx*offset,tz=v.z-dz*offset
  let end=path.length
  while(end&&(path[end-1][0]-tx)*dx+(path[end-1][1]-tz)*dz>0)end--
  for(let i=Math.max(0,end-trailCapacity+1);i<end;i++)visibleTrail.push(path[i])
- trailTip[0]=tx;trailTip[1]=tz;trailTip[2]=g.time;trailTip[3]=b.boost?1:0
+ trailTip[0]=tx;trailTip[1]=tz;trailTip[2]=g.trailClock??g.time;trailTip[3]=b.boost?1:0
  visibleTrail.push(trailTip)
  }
- trail.draw(visibleTrail,g.time,g.trailLife||7);bikes[b.id].strip.draw(visibleTrail,g.time,g.trailLife||7)
+ trail.draw(visibleTrail,g.trailClock??g.time,g.trailLife||7);bikes[b.id].strip.draw(visibleTrail,g.trailClock??g.time,g.trailLife||7)
  }
- sparks.update(g.slow?dt*.5:dt)
+ sparks.update(dt*(g.slow?(g.cycle?.slowScale??.5):1))
  $("#speed").hidden=first&&Math.abs(orbit.yaw)<.7
  const rush=$('#rush')
  rush.hidden=prefs.reduce||!!p.dead||p.v<45

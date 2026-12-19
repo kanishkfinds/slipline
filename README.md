@@ -25,13 +25,25 @@ Publish index.html and studio.mjs together in the same directory on an HTTPS sta
 
 See the [audit](docs/AUDIT.md), [architecture](docs/ARCHITECTURE.md), [graphics compatibility](docs/GRAPHICS.md), [asset manifest](docs/ASSETS.md) and [validation report](docs/VALIDATION.md).
 
-## Online 1v1 & GitHub Pages
+## Light Cycle · 2–4 riders
 
-GitHub Pages serves static files over HTTPS (it does not run Node.js servers), so online 1v1 matches use **PeerJS / WebRTC room codes** directly between players—no custom backend server is required:
+Choose **Light Cycle** in match setup. Quick play adds one to three CPU riders. In Multiplayer, choose two to four human seats including yourself, then add CPU riders up to four total. Share the room code with everyone. The host starts the countdown when all human seats are filled and resolves every collision.
+
+- W accelerates to 100 km/h. S and B both brake to a minimum of 22 km/h. Brake before tight corners.
+- Collect a beacon to charge Shift (135 km/h Boost for 2 seconds), Space (0.55-second Hop), or E (five seconds at 0.7× arena speed). Beacons recharge after 12 game seconds.
+- Each rider starts with three lives. Walls, the perimeter and all trails cost a life. Direct bike contact is harmless. Trails last five seconds and have a one-metre collision width.
+- Crashing clears your trail and charges. The mint ring and countdown mark two seconds of trail protection after respawn. Boundaries and obstacles remain lethal.
+- Last rider standing wins. At timeout, most lives wins. Only tied leaders enter single-life Sudden Death. Stay inside the shrinking red square. Simultaneous final losses restart the deciding heat.
+
+Tune the estimates in [cycleRules](cycle.js). The controls and timings below describe the original modes.
+
+## Online rooms & GitHub Pages
+
+GitHub Pages serves static files over HTTPS (it does not run Node.js servers), so online matches use **PeerJS / WebRTC room codes** directly between players—no custom backend server is required:
 
 1. Switch to **Multiplayer**, adjust **Mode / Time / CPU riders / Skill / Style**, and click **Create Room**.
 2. Share the 7-character room code or click **Copy invite link** (`#room=XXXXXXX`).
-3. Your friend opens the link (or enters the code) and clicks **Join Room**. Up to 8 CPU riders can optionally join your 1v1 duel, and rounds rematch automatically until either player exits.
+3. Each friend opens the link (or enters the code) and clicks **Join Room**. Rounds rematch automatically until someone exits.
 
 For a 10-player local WebSocket lobby instead, run `npm ci && npm start` and open [localhost:4173](http://localhost:4173) (`Local server · 10 seats`).
 
@@ -42,6 +54,7 @@ Click the mode button on the title screen to customize:
 - **CPU Riders**: 0–9 bots in Solo, or 0–8 bots in Online 1v1.
 - **CPU Skill & Style**: Rookie, Regular, Expert, or Ace difficulty, with Balanced, Hunter, or Evasive behavior.
 - **Modes**:
+  - **Light Cycle** offers two to four riders, three lives and a shrinking tiebreak zone.
   - **Timed**: Most KOs when the clock runs out.
   - **Survival**: Five lives each; most lives left wins (KOs break ties).
   - **Knockout**: One life; last rider standing wins.

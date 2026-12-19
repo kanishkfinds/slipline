@@ -2,11 +2,15 @@
 
 ## Simulation and input
 
-The browser runs a 60 Hz accumulator in game.js. Each tick reads the same nine-bit mask from keyboard, captured touch pointers or a standard gamepad. controls.js turns partial stick deflections into fractional steering time. The network format is unchanged. The simulation caps accumulated time after long stalls to avoid runaway catch-up. This can make a solo or host round take longer on very slow devices.
+The browser runs a 60 Hz accumulator in game.js. Each tick reads the same nine-bit mask from keyboard, captured touch pointers or a standard gamepad. controls.js turns partial stick deflections into fractional steering time. Each guest sends its own input mask to the host. The simulation caps accumulated time after long stalls to avoid runaway catch-up. This can make a solo or host round take longer on very slow devices.
 
 sim.js owns spawns, collisions, item cooldowns, AI, rankings and trails. handling.js integrates banking, drag, slip, braking, slope and gravity. maps.js owns the collision layout, and rules.js validates settings. Geometry in scenery.js adds visual detail independently. Long Walls needs 280 samples for 14 seconds at 20 Hz plus the tip. The render buffers now hold 288.
 
-The arena owns the pickup cooldowns. Each rider starts with empty slots for Boost, Hop and Zoned. The host grants charges on contact, spends them on a fresh press and clears them on a crash. powers.js shares the beacon shapes, colors and input bits between the renderer and HUD. PowerLatch preserves quick taps between ticks. Zoned lasts 300 fixed ticks with 150 movement updates. Hop integrates a vertical arc relative to the changing road height, while the grounded suspension absorbs changes in slope.
+Light Cycle uses cycle.js for match state and handling.js for motion. Pass overrides in the cycle field of the match options to tune cycleRules. Speed caps are in km/h. Positions, velocities and timers use metres and seconds internally. The 60 Hz host advances all riders, samples rear axles, then checks each swept path against the same trail segments before applying losses. The collision radius is half the configured full width. Shields and Hop bypass only trails. A separate trail clock keeps ages continuous through Sudden Death. The shared UI treats zero match time as round over, so overtime keeps a positive sentinel until a winner exists.
+
+In this mode Zoned advances all 300 fixed steps at 0.7×, including the match and pickup clocks. A tie removes riders behind the leaders, then the boundary moves inward by six metres per side per game second until it encloses an 80-metre square. Remaining riders have one life in this phase. Simultaneous final crashes reset that heat with safe spawns. Solo replay grows its input buffer if overtime runs long.
+
+The arena owns the pickup cooldowns. Each rider starts with empty slots for Boost, Hop and Zoned. The host grants charges on contact, spends them on a fresh press and clears them on a crash. powers.js shares the beacon shapes, colors and input bits between the renderer and HUD. PowerLatch preserves quick taps between ticks. In the original modes Zoned lasts 300 fixed ticks with 150 movement updates. Hop integrates a vertical arc relative to the changing road height, while the grounded suspension absorbs changes in slope.
 
 Solo records an AI seed, rules, chassis and a typed array of inputs. The array covers twice the nominal tick count because global slow motion can skip alternating simulation steps. Replay starts a fresh simulation with the same initial state. The camera adds a side sweep that yields to manual orbit. Particle locations, music and camera adjustments can differ. A new round or exit discards the recording. Online sessions never replay simulated opponents.
 
@@ -18,9 +22,9 @@ audio.js creates the audio graph on interaction. Engine harmonics, weather, filt
 
 ## Networking
 
-rooms.js uses PeerJS signaling and WebRTC. One browser simulates both riders and any bots. The guest sends bitmasks, receives 20 Hz snapshots and extrapolates until the next update. Play with both tabs visible. An explicit exit sends a goodbye. New clients exchange heartbeat messages every two seconds, with a 15-second timeout after the first pulse. Older peers use the original connection-close events. Loss of the host ends play. There is no relay guarantee, host migration, ranked validation or authority outside the host browser.
+rooms.js uses PeerJS signaling and WebRTC. One browser simulates all riders and bots. Each guest sends bitmasks, receives 20 Hz snapshots and extrapolates until the next update. Light Cycle supports up to three guests. The host assigns each connection a seat and broadcasts its trail samples, deaths, shield times, zone size and winner. Guests predict motion only. Play with both tabs visible. An explicit exit sends a goodbye. New clients exchange heartbeat messages every two seconds, with a 15-second timeout after the first pulse. Older peers use the original connection-close events. Loss of the host ends play. There is no relay guarantee, host migration, ranked validation or authority outside the host browser.
 
-server.js is a separate optional ten-seat Node server. It owns the simulation, fills empty seats with bots and broadcasts snapshots. Its public room uses server defaults. Custom room rules are available in the peer duel. The Pages build needs no Node process.
+server.js is a separate optional ten-seat Node server. It owns the simulation, fills empty seats with bots and broadcasts snapshots. Its public room uses server defaults. Custom room rules are available in the peer rooms. The Pages build needs no Node process.
 
 ## Portal contract
 

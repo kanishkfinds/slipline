@@ -1,3 +1,4 @@
+import {cycleTick,prepareCycle} from './cycle.js'
 import {available,powerMask} from './powers.js'
 import {settings} from './rules.js'
 import {ride,brakeDeceleration} from './handling.js'
@@ -21,6 +22,7 @@ export const edge=450,step=1/60
   const count=humans+rules.bots
   const bikes=[]
   for(let i=0;i<count;i++)bikes.push({...spawn(i,0,0,map,bikes,count),kind:i%4})
+  if(rules.cycle)for(const p of bikes)prepareCycle(p,rules.cycle)
   // A visible first target in each clear starting lane, equally accessible.
   const items=pickups(map)
   for(const b of bikes){
@@ -91,7 +93,7 @@ export const edge=450,step=1/60
   // Allow more clearance through the narrow Solar chicanes.
   const horizon=(g.map===2?85:18)+p.v*.36+p.v*p.v/(2*brakeDeceleration)
   function obstructed(x,z){
-   return Math.max(Math.abs(x),Math.abs(z))>edge-9||blocked(g.map,x,z,5)
+   return Math.max(Math.abs(x),Math.abs(z))>(g.zone??edge)-9||blocked(g.map,x,z,5)
   }
   let free=8
   while(free<horizon+32&&!obstructed(p.x+s*free,p.z-c*free))free+=10
@@ -119,6 +121,7 @@ export const edge=450,step=1/60
  }
  export function tick(g,inputs){
   if(g.time<=0)return
+  if(g.cycle)return cycleTick(g,inputs,step,bot,spawn)
   if(g.slow>0){
    g.slow=Math.max(0,Math.round(g.slow*60)-1)/60
    if(++g.phase%2){

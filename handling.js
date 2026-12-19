@@ -7,7 +7,7 @@ const gravity=17.5
 const previousMass=1.25
 const mass=previousMass*1.25
 export const brakeDeceleration=34/mass
-export function ride(p,k,dt){
+export function ride(p,k,dt,c=null){
  const hard=!!(k&128),braking=hard||!!(k&8),grounded=p.air===0
  const steer=Number(!!(k&2))-Number(!!(k&1))
  const driftKey=!!(k&256)
@@ -26,21 +26,34 @@ export function ride(p,k,dt){
  const counter=effTurn*p.yaw<0
  p.turn+=(effTurn-p.turn)*ease(!effTurn?7:counter?17:11,dt)
  p.brake=braking?p.brake+dt:0
- p.hard=hard
+ p.hard=!c&&hard
  p.pressure+=((braking?1:0)-p.pressure)*ease(braking?15:22,dt)
  // A pickup arms one press. Holding a key across a pickup cannot spend it.
  const pressed=k&~p.held
  p.held=k
- if(braking&&p.boost)p.energy=0
- p.boost=!braking&&p.energy>0&&(p.boost||!!(pressed&4))
- if(p.boost){
-  p.energy=Math.max(0,p.energy-dt/3)
-  if(p.energy<1e-8)p.energy=0
+ if(c){
+  if((pressed&4)&&p.energy===1&&!p.boost)p.boostLeft=c.boostDuration
+  p.boost=p.boostLeft>0
+  if(p.boost){
+   p.boostLeft=Math.max(0,p.boostLeft-dt)
+   if(p.boostLeft<1e-9)p.boostLeft=0
+   p.energy=p.boostLeft/c.boostDuration
+  }
+ }else{
+  if(braking&&p.boost)p.energy=0
+  p.boost=!braking&&p.energy>0&&(p.boost||!!(pressed&4))
+  if(p.boost){
+   p.energy=Math.max(0,p.energy-dt/3)
+   if(p.energy<1e-8)p.energy=0
+  }
  }
  const v=p.v
  const base=ground(p.map,p.x,p.z)
  const slope=(ground(p.map,p.x+Math.sin(p.a),p.z-Math.cos(p.a))-base)
- if(grounded){
+ if(c){
+  const drive=braking?-c.braking:p.boost?c.boostAcceleration:k&32?c.acceleration:0
+  p.v=clamp(v+drive*dt,c.minSpeed/3.6,(p.boost?c.boostSpeed:c.speed)/3.6)
+ }else if(grounded){
    if(braking){
      // A service brake holds a rolling speed. Only a full stop can stall.
      p.v=Math.max(hard?0:Math.min(v,9),v-dt*p.pressure*(hard?53/mass:brakeDeceleration))
@@ -63,7 +76,7 @@ export function ride(p,k,dt){
  // Braking tightens a bend as weight moves forward. At boost speeds
  // preserve a wider line so a correction cannot pivot the bike in place.
  const corner=drifting?1.32:1+.17*p.pressure*clamp((p.v-10)/15,0,1)
- const limit=Math.min(p.v*.32,corner*2.62/(1+(p.v/36)**1.85))
+ const limit=c?c.yaw/(1+(p.v/c.cornerSpeed)**2):Math.min(p.v*.32,corner*2.62/(1+(p.v/36)**1.85))
  const fullBank=Math.atan(limit*p.v/182)
  const bank=grounded?fullBank*p.turn:p.roll*.78
  p.rollRate+=((bank-p.roll)*154-21*p.rollRate)*dt/mass
@@ -89,25 +102,41 @@ export function ride(p,k,dt){
  // Suspension follows the surface through convex crests. Only a collected
  // Hop separates the tires from it, with a bounded arc relative to the deck.
  p.compression*=Math.exp(-dt*8)
- if(grounded){
-  p.vy=0
-  if((pressed&16)&&p.hop){
-   p.hop=false
-   p.vy=9
-  }else{
-   p.compression=Math.max(p.compression,clamp((rise-p.grade)/12,0,.38))
+ if(c){
+  if(grounded&&(pressed&16)&&p.hop){
+   p.hop=false;p.hopLeft=c.hopDuration
+  }
+  p.hopLeft=Math.max(0,p.hopLeft-dt)
+  if(p.hopLeft<1e-9)p.hopLeft=0
+  const f=p.hopLeft/c.hopDuration
+  p.air=4*c.hopHeight*f*(1-f)
+  p.vy=f?4*c.hopHeight*(2*f-1)/c.hopDuration:0
+  if(!grounded&&!f)p.compression=.85
+ }else{
+  if(grounded){
+   p.vy=0
+   if((pressed&16)&&p.hop){
+    p.hop=false
+    p.vy=9
+   }else{
+    p.compression=Math.max(p.compression,clamp((rise-p.grade)/12,0,.38))
+   }
+  }
+  if(p.vy||!grounded){
+   p.air=Math.max(0,p.air+p.vy*dt-.5*gravity*dt*dt)
+   p.vy-=gravity*dt
+   if(!p.air){
+    p.compression=clamp(-p.vy/12,0,1)
+    p.vy=0
+   }
   }
  }
- if(p.vy||!grounded){
-  p.air=Math.max(0,p.air+p.vy*dt-.5*gravity*dt*dt)
-  p.vy-=gravity*dt
-  if(!p.air){
-   p.compression=clamp(-p.vy/12,0,1)
-   p.vy=0
-  }
+ if(c&&p.boost&&!p.boostLeft){
+  p.boost=false
+  p.v=Math.min(p.v,c.speed/3.6)
  }
  p.grade=rise
- p.shield=Math.max(0,p.shield-dt)
+ p.shield=p.shield-dt<1e-9?0:p.shield-dt
 }
 
 // The boom follows the line of travel. A separate damped pivot coasts
