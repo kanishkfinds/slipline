@@ -1,4 +1,4 @@
-import {boostRefresh,hopRefresh} from './powers.js'
+import {boostRefresh,boostSeconds,hopRefresh} from './powers.js'
 import {drivetrain} from './road.js'
 import {ground} from './maps.js'
 // Fixed-step arcade dynamics. Bank loads the tires before the heading changes.
@@ -31,28 +31,17 @@ export function ride(p,k,dt,c=null){
  p.brake=braking?p.brake+dt:0
  p.hard=!c&&hard
  p.pressure+=((braking?1:0)-p.pressure)*ease(braking?15:22,dt)
- // Recharge never triggers a held action. Wait for a fresh press.
+ // A depleted tank needs a fresh press after it refills.
  const pressed=k&~p.held
  p.held=k
- const wasBoosting=p.boost
  if(grounded&&(pressed&16)&&p.hop)p.hopCD=hopRefresh
- if(c){
-  if((pressed&4)&&p.energy===1&&!p.boost)p.boostLeft=c.boostDuration
-  p.boost=p.boostLeft>0
-  if(p.boost){
-   p.boostLeft=Math.max(0,p.boostLeft-dt)
-   if(p.boostLeft<1e-9)p.boostLeft=0
-   p.energy=p.boostLeft/c.boostDuration
-  }
- }else{
-  if(braking&&p.boost)p.energy=0
-  p.boost=!braking&&p.energy>0&&(p.boost||!!(pressed&4))
-  if(p.boost){
-   p.energy=Math.max(0,p.energy-dt/3)
-   if(p.energy<1e-8)p.energy=0
-  }
+ p.boost=!!(k&4)&&!braking&&p.energy>0&&(p.boost||!!(pressed&4))
+ if(p.boost){
+  p.energy=Math.max(0,p.energy-dt/boostSeconds)
+  if(p.energy<1e-8)p.energy=0
+  // Every active tick moves the refill deadline to 15s after the last burn.
+  p.boostCD=boostRefresh
  }
- if(!wasBoosting&&p.boost)p.boostCD=boostRefresh
  const grip=drivetrain(p,k,dt)
  const powerBand=p.manual&&!p.boost?.62+.38*Math.sin(Math.min(1,p.rev)*2.15):1
  const delivery=(1-.23*p.cut)*(1-.38*p.tc)*powerBand
@@ -147,10 +136,7 @@ export function ride(p,k,dt,c=null){
    }
   }
  }
- if(c&&p.boost&&!p.boostLeft){
-  p.boost=false
-  p.v=Math.min(p.v,c.speed/3.6)
- }
+ if(!p.energy)p.boost=false
  p.grade=rise
  p.shield=p.shield-dt<1e-9?0:p.shield-dt
 }

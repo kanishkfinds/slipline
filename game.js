@@ -1,6 +1,6 @@
 import {photoMode} from './photo.js'
 import {conditions} from './road.js'
-import {powers,available,PowerLatch,boostRefresh} from './powers.js'
+import {powers,available,PowerLatch} from './powers.js'
 import {platform as portal,track} from './platform.js'
 import {padInput,steering} from './controls.js'
 import {raceRenderer,openStudio,presets} from './engine.js'
@@ -822,7 +822,7 @@ function updateInventory(p){
  slots.forEach(({badge,touch,hint,key,name},i)=>{
   const armed=!!available(p,i)&&!p.dead
   const active=i===0?p.boost:i===1?!!p.air:!!g.slow
-  const remaining=i===0?p.boostCD:i===1?p.hopCD:0
+  const remaining=i===0&&!p.energy?p.boostCD:i===1?p.hopCD:0
   const wait=remaining>0&&!p.dead?Math.ceil(remaining*10)/10:0
   const label=wait?wait.toFixed(1)+'s':key
   if(hint.textContent!==label)hint.textContent=label
@@ -847,8 +847,11 @@ function ui(p){
  gear.style.color=p.tc>.2?'#ffbb4e':p.rev>.92?'#ff6752':'var(--cyan)'
  $('#unit').textContent=prefs.mph?'MPH':'KM/H'
  $('b').textContent=Math.round(p.dead?0:p.v*(prefs.mph?2.236936:3.6))
- $('#charge').style.width=(p.dead?0:p.boost?p.energy:1-p.boostCD/boostRefresh)*100+'%';$('#charge').style.background=itemColors[0]
- $('#fuel').textContent=p.boost?'BOOST '+(p.energy*3).toFixed(1)+'s':''
+ const percent=Math.ceil(p.energy*100-1e-8)||0
+ $('#charge').style.transform='scaleX('+p.energy+')'
+ $('#tank').classList.toggle('burning',p.boost)
+ $('#fuel').textContent=percent+'%'
+ $('#refill').textContent=!p.boost&&p.boostCD>0?'↻ '+Math.ceil(p.boostCD)+'s':''
  $('#jump').textContent=p.brake?'SLOW':p.drift?(p.driftCharge>=.45?'DRIFT FIRE!':'DRIFT'):p.air?'HOP':''
  const look=$('#look')
  look.hidden=!(replaying||orbit.rear||orbit.pointer!==null)||!!p.dead
@@ -1042,7 +1045,7 @@ function render(t){
  trail.draw(visibleTrail,g.time,g.trailLife||7);bikes[b.id].strip.draw(visibleTrail,g.time,g.trailLife||7)
  }
  sparks.update(dt*(g.slow ? .5 : 1))
- $("#speed").hidden=first&&Math.abs(orbit.yaw)<.7
+ $("#instruments").hidden=first&&Math.abs(orbit.yaw)<.7
  const rush=$('#rush')
  rush.hidden=prefs.reduce||!!p.dead||p.v<45
  if(!rush.hidden)rush.style.opacity=String(Math.min(.78,(p.v-45)/32))

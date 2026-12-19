@@ -127,7 +127,7 @@ export const step=1/60,idleLimit=3/step
    if(p.hop&&p.air===0)jump=16
    else steer=trailSide>0?2:1
   }
-  const wantBoost=(r>100||best<62)&&p.energy===1&&free>horizon+22&&(!danger||jump>0)
+  const wantBoost=(r>100||best<62)&&p.energy>0&&free>horizon+22&&(!danger||jump>0)
   const wantGas=!danger&&(p.v<18||Math.abs(Math.sin(diff))<.42&&lvl>=(style===1?0:1))
   const wantDrift=lvl>=2&&!danger&&steer>0&&p.v>24&&Math.abs(Math.sin(diff))>.62
   return steer|jump|(p.zoned&&danger&&!jump&&!g.slow?64:0)|(wantBoost?4:0)|(wantGas?32:0)|(wantDrift?256:0)
@@ -143,7 +143,7 @@ export const step=1/60,idleLimit=3/step
   for(const [p,hit] of impacts){
    p.reason||=hit===p?'OWN TRAIL':'TRAIL HIT'
    if(hit!==p)hit.score++
-   p.energy=0;p.hop=p.zoned=false;p.dead=1.6;p.deaths++;p.out=!!g.lives&&p.deaths>=g.lives;p.trail=[];p.boost=false
+   p.hop=p.zoned=false;p.dead=1.6;p.deaths++;p.out=!!g.lives&&p.deaths>=g.lives;p.trail=[];p.boost=false
    if(p.out&&!p.elimOrder)p.elimOrder=++g.elimCount
   }
   if(g.lives&&g.bikes.filter(p=>!p.out).length<=1)g.time=0
@@ -158,6 +158,7 @@ export const step=1/60,idleLimit=3/step
    if(++g.phase%2){
     for(const p of g.bikes)if(!p.dead){
      p.queued|=inputs[p.id]&powerMask
+     if(inputs[p.id]!=null&&!(inputs[p.id]&4)){p.boost=false;p.held&=~4}
      if(idleCrash(p))impacts.push([p,p])
     }
     return applyImpacts(g,impacts)

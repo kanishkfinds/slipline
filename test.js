@@ -42,6 +42,11 @@ if(process.argv.includes('--online')){
  for(let n=0;n<10&&!data.bikes[ids[0]].boost;n++)data=await snapshot()
  assert.equal(data.players.length,10)
  assert(data.bikes[ids[0]].boost&&data.bikes[ids[0]].boostCD>0)
+ clients[0].send('0')
+ for(let n=0;n<10&&data.bikes[ids[0]].boost;n++)data=await snapshot()
+ const saved=data.bikes[ids[0]].energy
+ assert(saved>0&&saved<1&&!data.bikes[ids[0]].boost)
+ assert.equal((await snapshot()).bikes[ids[0]].energy,saved)
  ids.forEach((id,i)=>assert.equal(data.bikes[id].kind,3-i%4))
  clients.forEach(s=>s.close())
  console.log('Ten clients, full-room rejection and synchronized boost passed')
@@ -352,7 +357,7 @@ for(const mode of Object.keys(modes)){
  assert(match.items.length&&match.items.every(item=>item.type===2))
  match.items=[]
  assert(bike.energy===1&&bike.hop&&!bike.zoned)
- drive(1,4|64);assert(bike.boost&&!match.slow&&bike.boostCD===10)
+ drive(1,4|64);assert(bike.boost&&!match.slow&&bike.boostCD===15)
  drive(29,4)
  drive(1,4|16);assert(bike.air&&!bike.hop&&bike.hopCD===5)
  const item={x:bike.x,z:bike.z,type:2,cd:0,remaining:20}
@@ -368,16 +373,18 @@ for(const mode of Object.keys(modes)){
  drive(1,84);assert(bike.energy===0&&!bike.boost&&!bike.hop)
  drive(29,84);assert(!bike.hop)
  drive(1,84);assert(bike.hop&&!bike.air)
- drive(269,84);assert(!bike.energy&&bike.boostCD>0)
- drive(1,84);assert(bike.energy===1&&!bike.boost)
- drive(1);drive(1,20);assert(bike.boost&&bike.air)
+ const wait=Math.round(bike.boostCD*60)
+ drive(wait-1,0);assert(!bike.energy&&bike.boostCD>0)
+ drive(1,0);assert(bike.energy===1&&!bike.boost)
+ while(bike.dead&&match.time)drive(1,0)
+ drive(1,20);assert(bike.boost&&bike.air)
 }
 for(const mode of ['timed','survival']){
  const match=game(0,0,{mode,bots:1}),bike=match.bikes[0]
  Object.assign(bike,{v:12,x:224.99,a:Math.PI/2})
  tick(match,[20,0]);assert(bike.dead)
  for(let i=0;i<105;i++)tick(match,[0,0])
- assert(!bike.dead&&!bike.hop&&!bike.energy&&bike.boostCD>3)
+ assert(!bike.dead&&!bike.hop&&bike.energy>0&&bike.energy<1&&bike.boostCD>13)
 }
 for(const hop of [true,false]){
  const match=game(0,0,{bots:1})
@@ -387,7 +394,7 @@ for(const hop of [true,false]){
  for(let i=0;i<32;i++)tick(match,{0:hop?16:0,1:0})
  assert.equal(!!a.dead,!hop)
 }
-console.log('Ten-second Boost and five-second Hop refresh, two-second Zoned, respawn and trail clearance passed')
+console.log('Fifteen-second Boost and five-second Hop refresh, two-second Zoned, respawn and trail clearance passed')
 
 import {PowerLatch} from './powers.js'
 const taps=new PowerLatch()
@@ -400,3 +407,29 @@ assert.equal(taps.read(0),0)
 tick(slowed,{0:0})
 assert(slowed.bikes[0].air>0&&!slowed.bikes[0].hop)
 console.log('Short tap during a skipped Zoned tick activates Hop once')
+
+for(const mode of ['timed','survival']){
+ const match=game(0,0,{mode,bots:1})
+ const [rider]=match.bikes
+ Object.assign(rider,{x:-190,z:190,a:0})
+ const drive=(n,keys)=>{for(let i=0;i<n;i++)tick(match,[keys,0])}
+ drive(60,4)
+ assert(rider.boost&&Math.abs(rider.energy-2/3)<1e-8)
+ const saved=rider.energy
+ drive(60,0)
+ assert(!rider.boost&&rider.energy===saved)
+ drive(30,4)
+ assert(rider.boost&&Math.abs(rider.energy-.5)<1e-8)
+ const remaining=rider.energy
+ drive(1,8)
+ assert(!rider.boost&&rider.energy===remaining)
+ drive(898,0)
+ assert.equal(rider.energy,remaining)
+ drive(1,0)
+ assert.equal(rider.energy,1)
+ assert.equal(rider.boostCD,0)
+}
+const holdOnly=new PowerLatch()
+holdOnly.update(4,0);holdOnly.update(0,4)
+assert.equal(holdOnly.read(0),0)
+console.log('Hold, release, partial reuse, braking and 900-tick refill passed')
