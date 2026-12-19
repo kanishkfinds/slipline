@@ -20,7 +20,7 @@ export function available(p,type){
 }
 
 // Keep short taps until a simulation tick consumes them, including on a slow host.
-export const powerMask=4|16|64
+export const powerMask=4|16|64|512|1024
 export class PowerLatch {
  pending=0
  update(next,previous){

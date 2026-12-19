@@ -1,4 +1,5 @@
 import {refreshSeconds} from './powers.js'
+import {drivetrain} from './road.js'
 import {ground} from './maps.js'
 // Fixed-step arcade dynamics. Bank loads the tires before the heading changes.
 export const ease=(rate,dt)=>1-Math.exp(-rate*dt)
@@ -51,16 +52,19 @@ export function ride(p,k,dt,c=null){
   }
  }
  if(!wasBoosting&&p.boost)p.boostCD=refreshSeconds
+ const grip=drivetrain(p,k,dt)
+ const powerBand=p.manual&&!p.boost?.62+.38*Math.sin(Math.min(1,p.rev)*2.15):1
+ const delivery=(1-.23*p.cut)*(1-.38*p.tc)*powerBand
  const v=p.v
  const base=ground(p.map,p.x,p.z)
  const slope=(ground(p.map,p.x+Math.sin(p.a),p.z-Math.cos(p.a))-base)
  if(c){
   const drive=braking?-c.braking:p.boost?c.boostAcceleration:k&32?c.acceleration:0
-  p.v=clamp(v+drive*dt,c.minSpeed/3.6,(p.boost?c.boostSpeed:c.speed)/3.6)
+  p.v=clamp(v+drive*dt*(drive>0?1-.38*p.tc:grip),c.minSpeed/3.6,(p.boost?c.boostSpeed:c.speed)/3.6)
  }else if(grounded){
    if(braking){
      // A service brake holds a rolling speed. Only a full stop can stall.
-     p.v=Math.max(hard?0:Math.min(v,9),v-dt*p.pressure*(hard?53/mass:brakeDeceleration))
+     p.v=Math.max(hard?0:Math.min(v,9),v-dt*p.pressure*(1-.17*(p.wet||0))*(hard?53/mass:brakeDeceleration))
    }else{
      // Separate rolling drag from scrub under load. Releasing boost
      // leaves a coast phase rather than snapping back to cruise speed.
@@ -69,7 +73,7 @@ export function ride(p,k,dt,c=null){
      const scrub=Math.abs(p.yaw)*v*(drifting?.03:.083+.29*Math.abs(p.slip))
      const drive=clamp((cruise-v)*(p.boost?3.6:2.5)+2.3+.0026*cruise*cruise,0,p.boost?83:34)
      // Match the existing straight-line boost curve within the same energy budget.
-     const thrust=drive-drag
+     const thrust=(drive-drag)*(drive>drag?delivery:1)
      p.v+=dt*(thrust/(p.boost&&thrust>0?previousMass:mass)-scrub/mass)
    }
    if(!braking)p.v-=slope/Math.sqrt(1+slope*slope)*gravity*dt
@@ -87,7 +91,7 @@ export function ride(p,k,dt,c=null){
  p.roll+=p.rollRate*dt
  const load=clamp(p.roll/Math.max(.18,fullBank),-1,1)
  // At speed, extra momentum widens the line even after the rider has banked.
- const turnRate=limit/(1+.125*clamp((p.v-12)/30,0,1))
+ const turnRate=limit*grip/(1+.125*clamp((p.v-12)/30,0,1))
  const targetYaw=grounded?turnRate*(counter?.64*p.turn+.36*load:.33*p.turn+.67*load):0
  p.yaw+=(targetYaw-p.yaw)*ease(grounded?(counter?22:17):5,dt/mass)
  p.pitch+=(clamp(accel*.00135,-.065,.046)-p.pitch)*ease(10,dt)
@@ -95,7 +99,7 @@ export function ride(p,k,dt,c=null){
  // the take-off direction while the chassis can still rotate slightly.
  const gripRate=grounded?(drifting?5.2:counter?21:15-6*p.pressure):0
  p.slip+=p.yaw*dt
- p.slip*=Math.exp(-gripRate*dt)
+ p.slip*=Math.exp(-gripRate*grip*dt)
 
  const bearing=p.a+p.yaw*dt*.5-p.slip
  p.a+=p.yaw*dt

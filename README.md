@@ -19,6 +19,30 @@ npm start
 
 **Standard gamepad** uses the left stick or D-pad, RT for throttle, LT or B to slow down, A for boost, X for drift, Y for Hop and LB for Zoned. On phones, use the on-screen buttons and drag the open track area to look around.
 
+## Driving, circuits and photography
+
+![Rain on the Neon Metropolis circuit](docs/wet-circuit.jpg)
+
+Open **Quick play** and click the mode button above it. Select **Circuit race** to compete against one to five CPU bikes, or **Time trial** to race a personal-best ghost. Both have 16 gates on a perimeter course in each arena. Aim for the yellow chevron. The arrow and distance point to the next gate. Clear the course within three minutes. Crashes cost time and return the bike to the previous checkpoint. Trails are safe in these two modes. **R** restarts the run.
+
+A completed time trial saves a ghost in browser storage for that arena and weather setting. The ghost is visual only. Clearing site data removes it.
+
+**Road conditions** in match setup offers the arena default, changing weather, dry pavement, a wet surface after rain, and steady rain. In changing weather the pavement dries gradually after a storm. Wet surfaces lengthen braking and widen loaded turns. The room host determines the conditions in multiplayer.
+
+| Control | Action |
+| --- | --- |
+| Z / X | Downshift / upshift. Automatic shifting resumes after five seconds. Unsafe downshifts are blocked. |
+| L | Toggle high beam |
+| H | Hide or restore instruments |
+| O | Freeze a solo run for a photo. Also available in Pause. |
+| Drag / wheel in photo mode | Orbit / change camera distance |
+| C / Enter / Esc in photo mode | Cycle five angles / save PNG / resume |
+| Right controller stick | Look around |
+
+The dashboard shows the current gear, revs, traction intervention and wet pavement. Settings offers mph or km/h. Each bike has a distinct synthesized engine. Browsers without AudioWorklet support use a simpler oscillator engine. The four profiles have the same competitive speed limits.
+
+The engine DSP is adapted from [Strada](https://github.com/Leonxlnx/Strada) by Leonxlnx and contributors. The motorcycle engine profiles, race course, handling integration and photo tools are Slipline-specific. See the [MIT notice](vendor/strada/LICENSE) and [implementation notes](docs/ARCHITECTURE.md).
+
 ## Deployment
 
 Publish index.html and studio.mjs together in the same directory on an HTTPS static host. Serve the module as JavaScript. The GitHub Pages workflow builds and tests both files on pushes to main or master. Select GitHub Actions as the Pages source. The development branch is separate from the [Pages site](https://kanishkfinds.github.io/slipline/). The optional WebSocket service requires a Node host.
@@ -54,6 +78,7 @@ Click the mode button on the title screen to customize:
 - **CPU Riders**: 0–9 bots in Solo, or 0–8 bots in Online 1v1.
 - **CPU Skill & Style**: Rookie, Regular, Expert, or Ace difficulty, with Balanced, Hunter, or Evasive behavior.
 - **Modes**:
+  - **Time trial** and **Circuit race** are solo checkpoint modes.
   - **Light Cycle** offers two to four riders, three lives and a shrinking tiebreak zone.
   - **Timed**: Most KOs when the clock runs out.
   - **Survival**: Five lives each; most lives left wins (KOs break ties).

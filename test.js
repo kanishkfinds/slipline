@@ -1,3 +1,4 @@
+import './tests/drive.js'
 import './tests/cycle.js'
 import assert from 'node:assert/strict'
 import {game,tick,move,step,spawn} from './sim.js'
@@ -240,7 +241,7 @@ for(const [kind,[,,color]] of rides.entries()){
 console.log('Tire spark ground contact, expiry and rider articulation passed')
 
 import {modes,times,levels,botStyles,settings} from './rules.js'
-assert.equal(Object.keys(modes).length,9)
+assert.equal(Object.keys(modes).length,11)
 assert(times.includes(.5)&&times.includes(15))
 assert.equal(levels.length,4)
 assert.equal(botStyles.length,3)
@@ -353,7 +354,7 @@ assert(turning.a>.88&&turning.a<.95)
 assert(boosting.v>72.99&&boosting.v<=73)
 console.log('Braking distance, loaded turn and full boost speed passed')
 
-for(const mode of Object.keys(modes)){
+for(const mode of Object.keys(modes).filter(m=>!['race','trial'].includes(m))){
  const match=game(11,0,{mode,bots:1}),[bike,other]=match.bikes
  Object.assign(bike,{x:-350,z:300,a:0})
  Object.assign(other,{x:350,z:300,a:0})

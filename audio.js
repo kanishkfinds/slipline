@@ -1,3 +1,5 @@
+import {installMotor} from './motor.js'
+let engineVoice,rainfall,spray
 // Lightweight procedural effects. No audio files or network fetches.
 let ctx,master,motor,whine,rev,wind,noise,prev={},muted=false
 let ambience,tread,turbine,bass,passing,pan,passLevel,rush
@@ -27,6 +29,9 @@ export function unlock(){
  const o=ctx.createOscillator();o.type=type;o.connect(rev);o.start();return o
  }
  motor=loop('triangle');whine=loop('sine');bass=loop('sine')
+ installMotor(ctx,effects).then(voice=>{engineVoice=voice}).catch(()=>{ /* Oscillator fallback */ })
+ rainfall=filteredNoise('highpass',3100,.55)
+ spray=filteredNoise('bandpass',1200,.9)
  ambience=filteredNoise('bandpass',500,.6)
  wind=filteredNoise('lowpass',900,.5)
  tread=filteredNoise('bandpass',1650,2.8)
@@ -65,8 +70,12 @@ export function sound(p,slow,time,helmet=false,rival=null,heading=0,victory=fals
  const set=(param,value,tau=.055)=>param.setTargetAtTime(value,t,tau)
  const speed=alive?p.v/73:0,rate=slow?.61:1
  const slip=alive&&!p.air?Math.min(1,Math.abs(p.slip)*5+p.pressure*.78+p.compression*.6+(p.drift?.45:0)):0
- set(rev.gain,alive?(helmet?.064:.049)*(p.boost?1.22:1):0,.034)
- set(ambience.level.gain,alive?(world===1?.064:world===9?.095:.035)*(helmet?.55:1):0,.19)
+ const detailed=engineVoice?.(alive?p:null,helmet,rate)
+ set(rainfall.level.gain,alive?(p.rain||0)*(helmet?.053:.105):0,.14)
+ set(spray.level.gain,alive&&!p.air?(p.wet||0)*speed*(.35+slip*.42):0)
+ set(spray.filter.frequency,650+speed*2300)
+ set(rev.gain,alive&&!detailed?(helmet?.064:.049)*(p.boost?1.22:1):0,.034)
+ set(ambience.level.gain,alive?(world===9?.095:.035)*(helmet?.55:1):0,.19)
  set(ambience.filter.frequency,world===1?3700:world===9?148:world===2?640:900,.24)
  set(wind.level.gain,speed*speed*(helmet?.38:.28))
  set(wind.filter.frequency,(430+speed*1370)*rate)
@@ -95,11 +104,11 @@ export function sound(p,slow,time,helmet=false,rival=null,heading=0,victory=fals
   osc.connect(gain).connect(music);osc.start(t);osc.stop(t+.65)
   beat++;next=Math.max(t,next)+.25
  }
- const gear=Math.floor(p.v/18)
- if(alive&&prev.gear>0&&gear>prev.gear&&t>shift){
-  tone(170,58,.105,.11,'triangle');shift=t+.36
+ const gear=p.gear||1
+ if(alive&&prev.gear>0&&gear!==prev.gear&&t>shift){
+  tone(gear>prev.gear?170:84,gear>prev.gear?58:240,.105,.11,'triangle');shift=t+.16
  }
- const f=(42+p.v*1.52)*rate*[1,1.6,.59,1.23][p.kind]
+ const f=(35+105*(p.rev||.4))*rate*[1,1.6,.59,1.23][p.kind]
  if(prev.kind!==p.kind)motor.type=['sine','triangle','triangle','sine'][p.kind]
  set(motor.frequency,f,.06);set(whine.frequency,f*(p.kind===2?1.09:2.03),.09)
  set(bass.frequency,f*.503,.08)

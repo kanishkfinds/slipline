@@ -22,7 +22,7 @@ new WebSocketServer({server,maxPayload:64}).on('connection',(s,req)=>{
  s.send(JSON.stringify({id,g:r.g}))
  s.taps=new PowerLatch();s.keys=0
  s.on('message',m=>{
-  const keys=Number(m)&511
+  const keys=Number(m)&2047
   s.taps.update(keys,s.keys);s.keys=keys
  })
  s.on('close',()=>{r.clients.delete(id);delete r.inputs[id];if(!r.clients.size)rooms.delete(key)})

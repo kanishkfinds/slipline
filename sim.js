@@ -1,8 +1,10 @@
+import {beginCircuit,circuitTick} from './circuit.js'
 import {cycleTick,prepareCycle} from './cycle.js'
 import {available,powerMask,recharge,carryCooldowns,zonedSeconds} from './powers.js'
 import {settings} from './rules.js'
 import {ride,brakeDeceleration} from './handling.js'
-import {blocked,pickups} from './maps.js'
+import {conditions,setRoad} from './road.js'
+import {blocked,pickups,maps} from './maps.js'
 export const colors=['#ffdd08','#ff337e','#ff941a','#b07aff','#baff26','#18edff','#388aff','#27ffa1','#ff4945','#ff6dfd']
 export const names=['Echo','Viper','Blaze','Flux','Volt','Nova','Drift','Ghost','Axel','Pixel']
 export const edge=450,step=1/60
@@ -15,7 +17,7 @@ export const edge=450,step=1/60
   a+=.13
   if(i%22===21)r=195+(i%5)*32
   }
-  return {map,compression:0,grade:0,held:0,queued:0,hop:true,hopCD:0,boostCD:0,zoned:false,brake:0,hard:false,pressure:0,roll:0,rollRate:0,pitch:0,yaw:0,slip:0,drift:0,driftDir:0,driftCharge:0,reason:'',out:false,elimOrder:0,keys:0,think:0,id,x:-Math.sin(a)*r,z:Math.cos(a)*r,a:a+.13,v:32,turn:0,energy:1,boost:false,air:0,vy:0,shield:2,dead:0,score,deaths,trail:[]}
+  return {map,gear:0,manual:0,previousPaddle:0,rev:0,shift:0,down:false,cut:0,tc:0,load:0,compression:0,grade:0,held:0,queued:0,hop:true,hopCD:0,boostCD:0,zoned:false,brake:0,hard:false,pressure:0,roll:0,rollRate:0,pitch:0,yaw:0,slip:0,drift:0,driftDir:0,driftCharge:0,reason:'',out:false,elimOrder:0,keys:0,think:0,id,x:-Math.sin(a)*r,z:Math.cos(a)*r,a:a+.13,v:32,turn:0,energy:1,boost:false,air:0,vy:0,shield:2,dead:0,score,deaths,trail:[]}
  }
  export function game(map=0,lives=0,options={},humans=1){
   const rules=settings(lives?{...options,mode:lives===1?'knockout':'survival'}:options,humans)
@@ -30,7 +32,11 @@ export const edge=450,step=1/60
    if(!blocked(map,x,z,5)&&!items.some(q=>Math.hypot(q.x-x,q.z-z)<12))
     items.push({x,z,type:2,cd:0})
   }
-  return {map,...rules,items,slow:0,phase:0,elim:rules.mode==='elim'?25:0,elimCount:0,bountyId:-1,time:rules.duration,bikes}
+  const weather=Number.isInteger(options.weather)&&conditions[options.weather]?options.weather:0
+  const state={map,weather,...rules,items,slow:0,phase:0,elim:rules.mode==='elim'?25:0,elimCount:0,bountyId:-1,time:rules.duration,bikes}
+  if(['trial','race'].includes(rules.mode))beginCircuit(state)
+  setRoad(state,maps[map].world)
+  return state
  }
  export const move=ride
  function updateBounty(g){
@@ -121,7 +127,9 @@ export const edge=450,step=1/60
  }
  export function tick(g,inputs){
   if(g.time<=0)return
+  setRoad(g,maps[g.map].world)
   for(const p of g.bikes)if(!p.out)recharge(p,step)
+  if(g.circuit)return circuitTick(g,inputs,step,spawn)
   if(g.cycle)return cycleTick(g,inputs,step,bot,spawn)
   if(g.slow>0){
    g.slow=Math.max(0,Math.round(g.slow*60)-1)/60

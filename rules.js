@@ -8,7 +8,9 @@ export const modes={
  rush:['Overdrive','Pickups return every four seconds. Most KOs wins.'],
  maze:['Long walls','Light trails last 14 seconds. Seal off lanes and trap rivals.'],
  bounty:['Bounty','Taking down the current leader awards +2 KOs.'],
- elim:['Elimination','Every 25 seconds the lowest-ranked rider is knocked out.']
+ elim:['Elimination','Every 25 seconds the lowest-ranked rider is knocked out.'],
+ trial:['Time trial','Solo · Clear 16 gates. Beat your saved ghost. Crashes reset you at the last gate.'],
+ race:['Circuit race','Race up to five CPU bikes through 16 gates. Trails are safe. First across the line wins.']
 }
 export const times=[.5,1,2,3,5,10,15]
 export const levels=['Rookie','Regular','Expert','Ace']
@@ -22,6 +24,10 @@ export function settings(options={},humans=1){
  const bots=Number.isInteger(options.bots)?Math.min(10-humans,Math.max(0,options.bots)):10-humans
  const level=levels[options.level]&&Number.isInteger(options.level)?options.level:1
  const botStyle=botStyles[options.botStyle]&&Number.isInteger(options.botStyle)?options.botStyle:0
+ if(mode==='trial'||mode==='race'){
+  if(humans!==1)throw RangeError('Circuits use local riders')
+  return {mode,duration:180,lives:0,bots:mode==='trial'?0:Math.min(5,Math.max(1,bots)),level,botStyle,trailLife:2}
+ }
  if(mode==='cycle'){
   if(humans<1||humans>4)throw RangeError('Light Cycle requires 1–4 human riders')
   const cycle={...cycleRules,...options.cycle}

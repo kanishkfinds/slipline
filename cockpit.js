@@ -55,17 +55,17 @@ export function cockpit(){
  display.rotation.set(0,-Math.PI/2,-tilt,'ZYX')
  display.position.set(.488,1.32,0);group.add(display)
  let last=''
- group.update=(bike,color)=>{
-  const speed=Math.round(bike.v*3.6),charge=Math.round(bike.energy*16)
-  const key=speed+'-'+charge+color+bike.boost
+ group.update=(bike,color,mph)=>{
+  const speed=Math.round(bike.v*(mph?2.236936:3.6)),charge=Math.round(bike.energy*16)
+  const key=[bike.gear,mph,bike.wet>.45].join('/')+'-'+speed+'-'+charge+color+bike.boost
   if(last===key)return
   last=key;accent.color.set(color)
   ctx.fillStyle='#060b17';ctx.fillRect(0,0,320,160)
   ctx.fillStyle=color;ctx.fillRect(0,0,320,5)
   ctx.font='italic bold 23px sans-serif'
-  ctx.fillText(bike.boost?'BOOST':'SLIPLINE',14,35)
+  ctx.fillText((bike.boost?'BOOST':'SLIPLINE')+'   G'+(bike.gear||1)+(bike.wet>.45?'   WET':''),14,35)
   ctx.fillStyle='white';ctx.font='italic bold 96px sans-serif';ctx.fillText(speed,14,119)
-  ctx.font='bold 26px sans-serif';ctx.fillText('KM/H',212,116)
+  ctx.font='bold 26px sans-serif';ctx.fillText(mph?'MPH':'KM/H',212,116)
   for(let i=0;i<16;i++){ctx.fillStyle=i<charge?color:'#303447';ctx.fillRect(11+i*19,137,14,11)}
   map.needsUpdate=true
  }

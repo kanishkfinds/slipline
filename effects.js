@@ -175,7 +175,7 @@ export function tireSparks(root){
   if(b.dead||p.air>.025||b.v<5)return
   const driftMag=b.drift?1:Math.min(1,Math.max(0,(Math.abs(b.slip)-.11)*4))
   const stress=Math.min(1.4,p.pressure*.92+Math.abs(b.slip)*6+Math.abs(p.roll)*1.5+p.compression+(b.boost?.24:0)+driftMag*.65)
-  const spray=(world===1||world===2)&&b.v>24
+  const spray=(b.wet>.25||world===2)&&b.v>16
   if(stress<.12&&!spray)return
   const fiery=!!(b.drift||Math.abs(b.slip)>.13)
   const charged=b.driftCharge>.75
@@ -199,7 +199,7 @@ export function tireSparks(root){
     const pl=plumes[plumeCursor++%plumeCount]
     const side=-driftSign*(1.2+Math.random()*3.4)+(Math.random()-.5)*1.4
     const back=b.v*.16+Math.random()*2.5
-    pl.surface=fiery?0:world
+    pl.surface=fiery?0:b.wet>.25?1:world
     pl.life=pl.max=(pl.fire?.34:.54)+Math.random()*.2
     pl.s.position.set(x-dz*driftSign*-.22-dx*.3,y+.22,z+dx*driftSign*-.22-dz*.3)
     pl.vx=-dx*back-dz*side;pl.vy=(pl.fire?2.4:1.9)+Math.random()*2.6;pl.vz=-dz*back+dx*side

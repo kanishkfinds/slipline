@@ -1,3 +1,4 @@
+import {rainField} from './rain.js'
 import * as T from 'three'
 import east from './assets/horizon1.webp'
 import west from './assets/horizon2.webp'
@@ -25,7 +26,7 @@ const rgb=c=>new T.Color(c).convertLinearToSRGB()
 // Sample a full turning horizon. Two mirrored sweeps join at the sides of each panorama.
 const horizon=`
 uniform sampler2D atlas;
-uniform float row;
+uniform float row,storm;
 uniform float yaw;
 uniform float garage;
 uniform vec3 haze;
@@ -44,7 +45,7 @@ export function world(scene,floor){
  const sun=new T.DirectionalLight(0xffffff,2.4),rim=new T.DirectionalLight(0xffffff,3.4),fill=new T.DirectionalLight(0xd3f5ff,1.45)
  sun.position.set(3,6,4);rim.position.set(1,3,-4);fill.position.set(-6,2,3)
  scene.add(skyLight,sun,rim,fill)
- const uniforms={atlas:{value:skies[0]},row:{value:0},yaw:{value:0},garage:floor.uniforms.menu,haze:{value:new T.Color()},
+ const uniforms={circuit:{value:0},highBeam:{value:0},storm:{value:0},atlas:{value:skies[0]},row:{value:0},yaw:{value:0},garage:floor.uniforms.menu,haze:{value:new T.Color()},
  albedo:{value:asphalt},roadTint:{value:new T.Color()},wet:{value:0},aspect:{value:1},focal:{value:1},pitch:{value:0},horizonRoll:{value:new T.Vector2(1,0)}}
  Object.assign(floor.uniforms,uniforms)
  const bg=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({depthWrite:false,depthTest:false,uniforms,
@@ -62,10 +63,12 @@ export function world(scene,floor){
  u=longitude(vec3(local.x*focal,0.,-1.))+yaw/3.14159265;
  y=(.5-local.y)/max(.2,(row<0.?.505:.54)-pitch/focal);
  }
- gl_FragColor=vec4(mix(skyColor(u,y),haze,smoothstep(.87,1.4,y)*.46),1.);
+ vec3 sky=mix(skyColor(u,y),haze,smoothstep(.87,1.4,y)*.46);
+ gl_FragColor=vec4(mix(sky,sky*.49+vec3(.04,.063,.095),storm),1.);
  }`}))
  bg.frustumCulled=false;bg.renderOrder=-100;scene.add(bg)
- const flecks=weather(scene)
+ const flecks=weather(scene),rain=rainField(scene)
+ let finish=0,lighting=1,particle='clear',lastKind=''
  return {
  select(i){
  const [a,b,c,d,wet,kind]=settings[i]
@@ -77,9 +80,18 @@ export function world(scene,floor){
  uniforms.haze.value=rgb(c);uniforms.roadTint.value=rgb(d);uniforms.wet.value=wet
  floor.uniforms.accent.value=rgb(b)
  scene.fog=new T.Fog(c,65,620)
- flecks.select(kind)
+ finish=wet;lighting=sun.intensity;particle=kind
+ lastKind=kind;flecks.select(kind)
  },
- update(camera,angle,t,playing,density=1){
+ update(camera,angle,t,playing,density=1,bike=null,height=720){
+ const storm=bike?.rain||0,water=bike?.wet||0
+ const kind=!bike?particle:particle==='rain'||storm>.12?'clear':particle
+ if(lastKind!==kind){flecks.select(kind);lastKind=kind}
+ uniforms.wet.value=bike?finish*.36+water*.84:finish
+ uniforms.storm.value=storm
+ sun.intensity=lighting*(1-.51*storm)
+ scene.fog.far=620-315*storm
+ rain(bike,t,density,height)
  uniforms.yaw.value=angle;uniforms.aspect.value=camera.aspect
  uniforms.focal.value=2*Math.tan(camera.fov*Math.PI/360)
  const m=camera.matrixWorld.elements
@@ -92,7 +104,7 @@ export function world(scene,floor){
 
 export const pavement=horizon+`
  varying vec3 pos;
- uniform float menu,wet,tier,zone;
+ uniform float menu,wet,tier,zone,highBeam,circuit;
  uniform vec4 lamp,rivals[3];
  uniform vec3 blast,accent,roadTint,team,spill,spillPosition;
  uniform sampler2D albedo,shadowMask;
@@ -135,6 +147,35 @@ export const pavement=horizon+`
  col*=.21+.79*smoothstep(.0,.53,abs(local.y)+max(0.,abs(local.x)-1.21));
  col*=.5+.5*smoothstep(0.,.36,abs(abs(local.x)-1.)+abs(local.y));
  }else{
+ // The rounded circuit is painted on the deck so banks, reflections
+ // and headlights share the original surface without a second mesh.
+ if(circuit>.5){
+  vec2 q=abs(pos.xz)-310.;
+  vec2 arc=max(q,vec2(0.));
+  float lane=length(arc)+min(max(q.x,q.y),0.)-65.;
+  float across=abs(lane);
+  float aa=max(.04,fwidth(lane));
+  float along=q.x>q.y?pos.z:pos.x;
+  if(min(q.x,q.y)>0.)along=65.*atan(arc.y,arc.x);
+  float tarmac=1.-smoothstep(19.-aa,19.+aa,across);
+  vec3 asphalt=mix(col*.38,vec3(.078,.089,.112),.36)+vec3(grain*.052);
+  asphalt+=refl*(.06+.29*puddle)*exp(1.9*ray.y/d);
+  float racingLine=exp(-.14*pow(abs(across-2.8),2.));
+  asphalt*=1.-.23*racingLine;
+  col=mix(col,asphalt,tarmac);
+  float stripe=1.-smoothstep(.13,.13+aa,abs(across-18.2));
+  float dash=step(.56,fract(along/10.))*(1.-smoothstep(.08,.08+aa,abs(across-6.)));
+  float curb=1.-smoothstep(.92,.92+aa,abs(across-20.));
+  vec3 paint=mix(vec3(.85,.054,.076),vec3(.94,.98,1.),step(.5,fract(along/7.)));
+  float clarity=1.-smoothstep(95.,225.,d);
+  col=mix(col,paint,curb*clarity*.9);
+  col=mix(col,vec3(.93,.97,.99),max(stripe,dash*.63)*clarity);
+  col+=accent*.57*exp(-2.*abs(across-21.25))*clarity;
+  if(pos.x<0.&&abs(pos.z)<2.4&&across<18.){
+   float check=mod(floor(lane/1.2)+floor(pos.z/1.2),2.);
+   col=mix(col,vec3(.024+.9*check),.86);
+  }
+ }
  col*=1.-.52*texture2D(shadowMask,vec2(.5)+pos.xz/900.).a;
  vec2 rel=pos.xz-lamp.xy,dir=lamp.zw;
  float front=dot(dir,rel),side=abs(dot(vec2(-dir.y,dir.x),rel));
@@ -144,10 +185,20 @@ export const pavement=horizon+`
  if(row< -1.5)col+=vec3(.14,.16,.185)*exp(-d*.009);
  }
  float beam=length(dir)*smoothstep(0.,2.,front)*exp(-abs(front-6.)*.153)*exp(-pow(side/(.72+max(front,0.)*.49),2.));
+ if(highBeam>.5){
+  float spread=1.9+max(front,0.)*.18;
+  beam+=length(dir)*smoothstep(2.,9.,front)*exp(-abs(front-18.)*.068-side*side/(spread*spread));
+ }
  float pool=length(dir)*exp(-pow(abs(front-4.9)/4.1,2.)-pow(side/3.95,2.));
  col+=vec3(1.,.97,.9)*(.52*beam+.49*pool)*(.55+grain*.98);
  float bikeLight=exp(-side*side*2.9-abs(front)*.76);
  col+=team*1.25*bikeLight;
+ // Wet asphalt stretches the lamps into broken, grazing reflections.
+ float film=smoothstep(.28,.94,puddle)*(.65+grain*.66);
+ float smear=exp(-abs(front+2.)*.36-side*side*1.75);
+ col+=film*(team*.54+vec3(.61,.045,.009))*smear*length(dir);
+ col+=film*vec3(.3,.38,.48)*beam;
+
  // Sweeping pools from the closest rival headlights.
  for(int i=0;i<3;i++){
  if(float(i)>=tier+1.)break;
@@ -163,7 +214,7 @@ export const pavement=horizon+`
  col+=accent*(row<0.?.05:.35)*exp(-min(major.x,major.y)*.52-d*.013);
  col+=(row< -1.5?vec3(-.011):row<0.?vec3(.034,.035,.05):vec3(.0091))*abs(pos.y);
  }
- col=mix(col,haze,smoothstep(.25,1.,d/(menu>.5?57.:600.))*.75);
+ col=mix(col,haze,smoothstep(.25,1.,d/(menu>.5?57.:600.-storm*280.))*.75);
  if(zone>0. && menu<.5){
   float margin=zone-max(abs(pos.x),abs(pos.z));
   col=mix(col,vec3(.68,.025,.085),.68*(1.-smoothstep(-1.,.0,margin)));
