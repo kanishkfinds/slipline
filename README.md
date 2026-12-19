@@ -59,7 +59,7 @@ Use the arrows below the bike or the keyboard left and right arrows to choose a 
 
 Drag across the play area with a mouse or finger for a full 360° view. Drag up for a higher angle. Release to return behind the bike. Hold Q to look back. C cycles through three chase distances and resets zoom.
 
-Every round starts in a close third-person chase view. Press M or tap the map to expand it and again to shrink it. Scroll up to move closer and enter helmet view at maximum zoom. Scroll down for a wide overview. The + and − keys and the touch zoom buttons do the same. Press F to switch directly between the helmet and chase views. The instrument panel shows speed and boost charge.
+Every round starts in a close third-person chase view. Press M or tap the map to double its size in the lower-left corner. Press M or tap again to shrink it. Scroll up to move closer and enter helmet view at maximum zoom. Scroll down for a wide overview. The + and − keys and the touch zoom buttons do the same. Press F to switch directly between the helmet and chase views. The instrument panel shows speed and boost charge.
 
 The default chase view follows the bike through a turn with a delayed bank. Tap to change lines, hold to carve a wider arc at speed, and brake before tighter bends. Boost pulls the camera back and opens the field of view.
 

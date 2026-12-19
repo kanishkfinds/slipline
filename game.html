@@ -179,7 +179,7 @@ body:not(.menu) #sound{position:absolute;left:0}
 #fppTip .touchHelp{display:none}
 #score,#speed{z-index:1}
 #hud #radar{pointer-events:auto;cursor:zoom-in}
-#hud #radar.expanded{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(84vw,68dvh);height:min(84vw,68dvh);border:2px solid var(--cyan);box-shadow:0 8px 50px #0009;cursor:zoom-out}
+#hud #radar.expanded{transform-origin:bottom left;transform:scale(2);border-color:var(--cyan);box-shadow:0 4px 16px #0009;cursor:zoom-out}
 #hud.finished #score{z-index:0}
 @media(max-width:760px) and (pointer:fine){#fppTip div{max-width:42vw}#fppTip strong{font-size:17px}}
 @media(pointer:coarse){

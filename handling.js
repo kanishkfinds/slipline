@@ -4,7 +4,8 @@ export const ease=(rate,dt)=>1-Math.exp(-rate*dt)
 const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
 const gravity=17.5
 // Relative to the original chassis. Keep gravity and steady-state speeds unchanged.
-const mass=1.25
+const previousMass=1.25
+const mass=previousMass*1.25
 export const brakeDeceleration=34/mass
 export function ride(p,k,dt){
  const hard=!!(k&128),braking=hard||!!(k&8),grounded=p.air===0
@@ -48,7 +49,9 @@ export function ride(p,k,dt){
      const drag=2.3+.0026*v*v
      const scrub=Math.abs(p.yaw)*v*(drifting?.03:.083+.29*Math.abs(p.slip))
      const drive=clamp((cruise-v)*(p.boost?3.6:2.5)+2.3+.0026*cruise*cruise,0,p.boost?83:34)
-     p.v+=dt*(drive-drag-scrub)/mass
+     // Match the existing straight-line boost curve within the same energy budget.
+     const thrust=drive-drag
+     p.v+=dt*(thrust/(p.boost&&thrust>0?previousMass:mass)-scrub/mass)
    }
    if(!braking)p.v-=slope/Math.sqrt(1+slope*slope)*gravity*dt
  }
@@ -64,7 +67,9 @@ export function ride(p,k,dt){
  p.rollRate+=((bank-p.roll)*154-21*p.rollRate)*dt/mass
  p.roll+=p.rollRate*dt
  const load=clamp(p.roll/Math.max(.18,fullBank),-1,1)
- const targetYaw=grounded?limit*(counter?.64*p.turn+.36*load:.33*p.turn+.67*load):0
+ // At speed, extra momentum widens the line even after the rider has banked.
+ const turnRate=limit/(1+.125*clamp((p.v-12)/30,0,1))
+ const targetYaw=grounded?turnRate*(counter?.64*p.turn+.36*load:.33*p.turn+.67*load):0
  p.yaw+=(targetYaw-p.yaw)*ease(grounded?(counter?22:17):5,dt/mass)
  p.pitch+=(clamp(accel*.00135,-.065,.046)-p.pitch)*ease(10,dt)
  // Relax lateral tire slip more slowly under braking. In flight retain

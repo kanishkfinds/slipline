@@ -101,7 +101,7 @@ for(const map of [0,10]){
  assert(Math.abs(samples[3][5])<.01)
 }
 const baseline=replay(60,10)
-assert.equal(baseline[1][2],9)
+assert(baseline[1][2]>13&&baseline[1][2]<14,'heavier bike still decelerating after one second')
 assert(baseline[0][3]>.22&&baseline[0][3]<.28&&baseline[1][3]<0&&Math.abs(baseline[2][3])<.01)
 assert(Math.abs(baseline[2][5])<.07)
 console.log('Matched four-second slalom and camera samples at 20–144 FPS')
@@ -307,10 +307,10 @@ for(const bots of [2,9]){
 console.log('Solar Expanse knockout opening passed with two and nine CPU riders')
 
 // A quarter more mass changes response time without changing the speed targets.
-for(const [keys,force] of [[8,-34],[128,-53],[4,83-2.3-.0026*32**2]]){
+for(const [keys,force] of [[8,-34],[128,-53],[32,34-2.3-.0026*32**2]]){
  const bike=Object.assign(spawn(0,0,0,10),{pressure:1})
  move(bike,keys,step)
- assert(Math.abs(bike.v-(32+force*step/1.25))<1e-8)
+ assert(Math.abs(bike.v-(32+force*step/(1.25*1.25)))<1e-8)
 }
 for(const [keys,target] of [[0,36],[32,45],[4,73]]){
  const bike=Object.assign(spawn(0,0,0,10),{v:target})
@@ -318,3 +318,16 @@ for(const [keys,target] of [[0,36],[32,45],[4,73]]){
  assert.equal(bike.v,target)
 }
 console.log('Heavier chassis response and steady cruising, throttle and boost speeds passed')
+
+const flatBike=()=>Object.assign(spawn(0,0,0,10),{x:0,z:0,a:0,v:36})
+const stopping=flatBike(),turning=flatBike(),boosting=flatBike()
+for(let i=0;i<165;i++){
+ if(stopping.v>9)move(stopping,8,step)
+ if(i<60)move(turning,2,step)
+ move(boosting,4,step)
+}
+assert.equal(stopping.v,9)
+assert(-stopping.z>29&&-stopping.z<31)
+assert(turning.a>.88&&turning.a<.95)
+assert(boosting.v>72.99&&boosting.v<=73)
+console.log('Braking distance, loaded turn and full boost speed passed')
