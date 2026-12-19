@@ -57,7 +57,7 @@ for(let i=0;i<maps.length;i++){
  round.bikes[0].zoned=true
  tick(round,{0:64})
  assert(round.slow>0)
- for(let k=0;k<150;k++)tick(round,{0:128})
+ for(let k=0;k<179;k++)tick(round,{0:128})
  assert.equal(round.bikes[0].reason,'STALLED')
  round.bikes[0].kind=3
  for(let k=0;k<210;k++)tick(round,{0:0})
@@ -112,7 +112,7 @@ for(const map of maps.keys()){
  assert(Math.abs(samples[3][5])<.01)
 }
 const baseline=replay(60,10)
-assert.equal(baseline[1][2],10/3.6)
+assert(baseline[1][2]<1.5)
 assert(baseline[0][3]>.20&&baseline[0][3]<.28&&baseline[1][3]<0&&Math.abs(baseline[2][3])<.01)
 assert(Math.abs(baseline[2][5])<.07)
 console.log('Matched four-second slalom and camera samples at 20–144 FPS')
@@ -310,7 +310,7 @@ for(const [keys,force] of [[8,-34],[128,-53],[32,20-2.3-.0026*32**2]]){
  move(bike,keys,step)
  assert(Math.abs(bike.v-(32+force*step/(1.25*1.25)))<1e-8)
 }
-for(const [keys,target] of [[0,10/3.6],[32,160/3.6],[4,73]]){
+for(const [keys,target] of [[0,0],[32,160/3.6],[4,73]]){
  const bike=Object.assign(spawn(0),{v:target,energy:1})
  move(bike,keys,step)
  assert.equal(bike.v,target)
@@ -324,21 +324,21 @@ for(const input of [0,32,32,32,32,32,32,0,0,0,0,0,0]){
  for(let tick=0;tick<60;tick++)move(throttle,input,step)
  speeds.push(Math.round(throttle.v*3.6))
 }
-assert.equal(speeds[0],10)
+assert.equal(speeds[0],0)
 assert.equal(speeds[6],160)
-assert.equal(speeds[12],10)
+assert.equal(speeds[12],0)
 for(let i=1;i<=6;i++)assert(speeds[i]>speeds[i-1]&&speeds[i]-speeds[i-1]<50)
 for(let i=7;i<=12;i++)assert(speeds[i]<=speeds[i-1])
-console.log('Cruise, gradual W acceleration and coast-down passed',speeds.join(' '))
+console.log('Zero start, gradual W acceleration and coast-down passed',speeds.join(' '))
 
 const flatBike=()=>Object.assign(spawn(0,0,0,0),{x:190,z:0,a:0,v:36})
 const stopping=flatBike(),turning=flatBike(),boosting=Object.assign(flatBike(),{energy:1})
 for(let i=0;i<165;i++){
- if(stopping.v>10/3.6)move(stopping,8,step)
+ if(stopping.v>0)move(stopping,8,step)
  if(i<60)move(turning,2,step)
  move(boosting,4,step)
 }
-assert.equal(stopping.v,10/3.6)
+assert.equal(stopping.v,0)
 assert(-stopping.z>31&&-stopping.z<33)
 assert(turning.a>1.06&&turning.a<1.13)
 assert(boosting.v>72.99&&boosting.v<=73)
@@ -374,7 +374,7 @@ for(const mode of Object.keys(modes)){
 }
 for(const mode of ['timed','survival']){
  const match=game(0,0,{mode,bots:1}),bike=match.bikes[0]
- Object.assign(bike,{x:224.99,a:Math.PI/2})
+ Object.assign(bike,{v:12,x:224.99,a:Math.PI/2})
  tick(match,[20,0]);assert(bike.dead)
  for(let i=0;i<105;i++)tick(match,[0,0])
  assert(!bike.dead&&!bike.hop&&!bike.energy&&bike.boostCD>3)

@@ -1,12 +1,12 @@
 import {available,powerMask,recharge,carryCooldowns,zonedSeconds} from './powers.js'
 import {settings} from './rules.js'
-import {ride,cruiseSpeed,brakeDeceleration} from './handling.js'
+import {ride,brakeDeceleration} from './handling.js'
 import {conditions,setRoad} from './road.js'
 import {blocked,edge,maps} from './maps.js'
 export const colors=['#ffdd08','#ff337e','#ff941a','#b07aff','#baff26','#18edff','#388aff','#27ffa1','#ff4945','#ff6dfd']
 export const names=['Echo','Viper','Blaze','Flux','Volt','Nova','Drift','Ghost','Axel','Pixel']
 export {edge}
-export const step=1/60
+export const step=1/60,idleLimit=3/step
  export function spawn(id,score=0,deaths=0,map=0,others=[],count=10){
   let a=id*2*Math.PI/count+deaths*1.94,r=deaths?150:105
   for(let i=0;i<128;i++){
@@ -16,7 +16,7 @@ export const step=1/60
   a+=.13
   if(i%22===21)r=120+(i%5)*17
   }
-  return {map,gear:0,manual:0,previousPaddle:0,rev:0,shift:0,down:false,cut:0,tc:0,load:0,compression:0,grade:0,held:0,queued:0,hop:true,hopCD:0,boostCD:0,zoned:false,brake:0,hard:false,pressure:0,roll:0,rollRate:0,pitch:0,yaw:0,slip:0,drift:0,driftDir:0,driftCharge:0,reason:'',out:false,elimOrder:0,keys:0,think:0,id,x:-Math.sin(a)*r,z:Math.cos(a)*r,a:a+.13,v:cruiseSpeed,turn:0,energy:1,boost:false,air:0,vy:0,shield:2,dead:0,score,deaths,trail:[]}
+  return {map,gear:0,manual:0,previousPaddle:0,rev:0,shift:0,down:false,cut:0,tc:0,load:0,compression:0,grade:0,held:0,queued:0,hop:true,hopCD:0,boostCD:0,zoned:false,brake:0,hard:false,pressure:0,roll:0,rollRate:0,pitch:0,yaw:0,slip:0,drift:0,driftDir:0,driftCharge:0,reason:'',out:false,elimOrder:0,keys:0,think:0,id,x:-Math.sin(a)*r,z:Math.cos(a)*r,a:a+.13,v:0,idleTicks:0,turn:0,energy:1,boost:false,air:0,vy:0,shield:2,dead:0,score,deaths,trail:[]}
  }
  export function game(map=0,lives=0,options={},humans=1){
   map=0
@@ -132,15 +132,35 @@ export const step=1/60
   const wantDrift=lvl>=2&&!danger&&steer>0&&p.v>24&&Math.abs(Math.sin(diff))>.62
   return steer|jump|(p.zoned&&danger&&!jump&&!g.slow?64:0)|(wantBoost?4:0)|(wantGas?32:0)|(wantDrift?256:0)
  }
+ // Count stationary time in real simulation ticks, including Zoned.
+ function idleCrash(p){
+  p.idleTicks=p.v===0?p.idleTicks+1:0
+  if(p.idleTicks<idleLimit)return false
+  p.reason='STALLED'
+  return true
+ }
+ function applyImpacts(g,impacts){
+  for(const [p,hit] of impacts){
+   p.reason||=hit===p?'OWN TRAIL':'TRAIL HIT'
+   if(hit!==p)hit.score++
+   p.energy=0;p.hop=p.zoned=false;p.dead=1.6;p.deaths++;p.out=!!g.lives&&p.deaths>=g.lives;p.trail=[];p.boost=false
+   if(p.out&&!p.elimOrder)p.elimOrder=++g.elimCount
+  }
+  if(g.lives&&g.bikes.filter(p=>!p.out).length<=1)g.time=0
+ }
  export function tick(g,inputs){
   if(g.time<=0)return
+  const impacts=[]
   setRoad(g,maps[g.map].world)
   for(const p of g.bikes)if(!p.out)recharge(p,step)
   if(g.slow>0){
    g.slow=Math.max(0,Math.round(g.slow*60)-1)/60
    if(++g.phase%2){
-    for(const p of g.bikes)if(!p.dead)p.queued|=inputs[p.id]&powerMask
-    return
+    for(const p of g.bikes)if(!p.dead){
+     p.queued|=inputs[p.id]&powerMask
+     if(idleCrash(p))impacts.push([p,p])
+    }
+    return applyImpacts(g,impacts)
    }
   }
   updatePickups(g)
@@ -160,16 +180,18 @@ export const step=1/60
    }
    const t=p.trail
    while(t.length&&t[0][2]-g.time>trailLife)t.shift()
-   if(!t.length||t.at(-1)[2]-g.time>.049)t.push([p.x,p.z,g.time,p.boost?1:0])
+   if(p.v>0&&(!t.length||t.at(-1)[2]-g.time>.049))t.push([p.x,p.z,g.time,p.boost?1:0])
   }
-  const impacts=[]
   for(let p of g.bikes){
    if(p.dead)continue
-   p.reason=p.v<1.5?'STALLED':Math.max(Math.abs(p.x),Math.abs(p.z))>edge?'OUT OF BOUNDS':blocked(g.map,p.x,p.z)?'IMPACT':''
-   let hit=p.reason?p:null
+   p.reason=Math.max(Math.abs(p.x),Math.abs(p.z))>edge?'OUT OF BOUNDS':blocked(g.map,p.x,p.z)?'IMPACT':''
+   let hit=p.reason||idleCrash(p)?p:null
    if(!hit&&!p.shield&&p.air<1.28)outer:for(let b of g.bikes){
     let t=b.trail
-    for(let i=1;i<t.length;i++){
+    // The last metre is still under the bike even when the trail ages at a stop.
+    let end=t.length
+    if(p===b)while(end&&(p.x-t[end-1][0])**2+(p.z-t[end-1][1])**2<1.04**2)end--
+    for(let i=1;i<end;i++){
      let [x,z,time]=t[i]
      if(p===b&&time-g.time<.45)break
      let u=p.x-x,v=p.z-z
@@ -192,11 +214,5 @@ export const step=1/60
    }
    if(hit)impacts.push([p,hit])
   }
-  for(const [p,hit] of impacts){
-   p.reason||=hit===p?'OWN TRAIL':'TRAIL HIT'
-   if(hit!==p)hit.score++
-   p.energy=0;p.hop=p.zoned=false;p.dead=1.6;p.deaths++;p.out=!!g.lives&&p.deaths>=g.lives;p.trail=[];p.boost=false
-   if(p.out&&!p.elimOrder)p.elimOrder=++g.elimCount
-  }
-  if(g.lives&&g.bikes.filter(p=>!p.out).length<=1)g.time=0
+  applyImpacts(g,impacts)
  }

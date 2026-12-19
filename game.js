@@ -10,7 +10,7 @@ import {openRoom,roomCode} from './rooms.js'
 import {Orbit} from './orbit.js'
 import {follow} from './handling.js'
 import * as T from 'three'
-import {game,tick,move,step,colors,names,edge} from './sim.js'
+import {game,tick,move,step,idleLimit,colors,names,edge} from './sim.js'
 import {maps,ground} from './maps.js'
 import {terrainProps,explosions,itemColors,tireSparks} from './effects.js'
 import {unlock,toggle,sound,cue,volume} from './audio.js'
@@ -885,7 +885,7 @@ function ui(p){
   $('#again').textContent='Rematch'
  }
  }else{
- $('#message').textContent=countdown>0?Math.ceil(countdown):p.out?(p.reason?p.reason+' · ':'')+'OUT · Watching '+riderLabel(watched()):p.dead?p.reason:performance.now()<until?notify:''
+ $('#message').textContent=countdown>0?Math.ceil(countdown):p.out?(p.reason?p.reason+' · ':'')+'OUT · Watching '+riderLabel(watched()):p.dead?p.reason:p.idleTicks?'MOVE IN '+Math.ceil((idleLimit-p.idleTicks)*step)+'s':performance.now()<until?notify:''
  }
  radar.fillStyle='#0b0927';radar.fillRect(0,0,280,280);radar.strokeStyle='#a558bc';radar.strokeRect(1,1,278,278)
  radar.save();radar.translate(140,140);radar.scale(139/edge,139/edge)

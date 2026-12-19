@@ -19,7 +19,7 @@ for(let bots=0;bots<=9;bots++){
 for(const mode of ['timed','survival']){
  const g=game(0,0,{mode,bots:1})
  assert.equal(g.lives,mode==='survival'?5:0)
- Object.assign(g.bikes[0],{x:edge-.01,a:Math.PI/2})
+ Object.assign(g.bikes[0],{v:12,x:edge-.01,a:Math.PI/2})
  tick(g,[0,0])
  assert.equal(g.bikes[0].reason,'OUT OF BOUNDS')
 }
@@ -46,3 +46,41 @@ function positions(seed){
 assert.deepEqual(positions(17),positions(17))
 assert.notDeepEqual(positions(17),positions(42))
 console.log('Cherrywood defaults, spawn clearance, boundaries and random beacon rotation passed')
+
+// Steering or hopping in place cannot avoid the three-second idle penalty.
+for(const mode of ['timed','survival']){
+ const g=game(0,0,{mode,bots:1})
+ const [p,q]=g.bikes
+ const run=(ticks,keys=0)=>{for(let i=0;i<ticks;i++)tick(g,[keys,0])}
+ g.slow=2
+ run(179,16|2)
+ assert.equal(p.v,0)
+ assert.equal(p.deaths,0)
+ assert.equal(p.trail.length,0)
+ run(1)
+ assert.equal(p.reason,'STALLED')
+ assert.equal(p.deaths,1)
+ assert(p.dead&&!p.out)
+ assert.equal(q.score,0)
+ while(p.dead)run(1)
+ assert.equal(p.v,0)
+ assert.equal(p.idleTicks,1)
+ run(178)
+ assert.equal(p.idleTicks,179)
+ run(1,32)
+ assert(p.v>0&&!p.dead)
+ assert.equal(p.idleTicks,0)
+ run(60,32)
+ run(60,8)
+ assert.equal(p.v,0)
+ assert(p.trail.length>0)
+ run(179-p.idleTicks)
+ assert.equal(p.deaths,1)
+ if(g.lives)p.deaths=g.lives-1
+ run(1)
+ assert.equal(p.reason,'STALLED')
+ assert.equal(p.trail.length,0)
+ assert.equal(p.out,mode==='survival')
+ assert.equal(g.time===0,p.out)
+}
+console.log('Three-second idle crash, moving reset, braking, respawn and last life passed')
