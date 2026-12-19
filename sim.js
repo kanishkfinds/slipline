@@ -1,5 +1,5 @@
 import {settings} from './rules.js'
-import {ride} from './handling.js'
+import {ride,brakeDeceleration} from './handling.js'
 import {blocked,pickups} from './maps.js'
 export const colors=['#ffdd08','#ff337e','#ff941a','#b07aff','#baff26','#18edff','#388aff','#27ffa1','#ff4945','#ff6dfd']
 export const names=['Echo','Viper','Blaze','Flux','Volt','Nova','Drift','Ghost','Axel','Pixel']
@@ -72,7 +72,7 @@ export const edge=450,step=1/60
   // A boost can take more than 80 metres to brake. Probe the approach
   // at intervals short enough to catch narrow walls before committing.
   // Solar crests can take the tires off the road before a turn.
-  const horizon=(g.map===2?85:18)+p.v*.36+p.v*p.v/68
+  const horizon=(g.map===2?85:18)+p.v*.36+p.v*p.v/(2*brakeDeceleration)
   function obstructed(x,z){
    return Math.max(Math.abs(x),Math.abs(z))>edge-9||blocked(g.map,x,z,5)
   }

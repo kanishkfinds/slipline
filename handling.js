@@ -3,6 +3,9 @@ import {ground} from './maps.js'
 export const ease=(rate,dt)=>1-Math.exp(-rate*dt)
 const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
 const gravity=17.5
+// Relative to the original chassis. Keep gravity and steady-state speeds unchanged.
+const mass=1.25
+export const brakeDeceleration=34/mass
 export function ride(p,k,dt){
  const hard=!!(k&128),braking=hard||!!(k&8),grounded=p.air===0
  const steer=Number(!!(k&2))-Number(!!(k&1))
@@ -37,7 +40,7 @@ export function ride(p,k,dt){
  if(grounded){
    if(braking){
      // A service brake holds a rolling speed. Only a full stop can stall.
-     p.v=Math.max(hard?0:Math.min(v,9),v-dt*p.pressure*(hard?53:34))
+     p.v=Math.max(hard?0:Math.min(v,9),v-dt*p.pressure*(hard?53/mass:brakeDeceleration))
    }else{
      // Separate rolling drag from scrub under load. Releasing boost
      // leaves a coast phase rather than snapping back to cruise speed.
@@ -45,7 +48,7 @@ export function ride(p,k,dt){
      const drag=2.3+.0026*v*v
      const scrub=Math.abs(p.yaw)*v*(drifting?.03:.083+.29*Math.abs(p.slip))
      const drive=clamp((cruise-v)*(p.boost?3.6:2.5)+2.3+.0026*cruise*cruise,0,p.boost?83:34)
-     p.v+=dt*(drive-drag-scrub)
+     p.v+=dt*(drive-drag-scrub)/mass
    }
    if(!braking)p.v-=slope/Math.sqrt(1+slope*slope)*gravity*dt
  }
@@ -58,11 +61,11 @@ export function ride(p,k,dt){
  const limit=Math.min(p.v*.32,corner*2.62/(1+(p.v/36)**1.85))
  const fullBank=Math.atan(limit*p.v/182)
  const bank=grounded?fullBank*p.turn:p.roll*.78
- p.rollRate+=((bank-p.roll)*154-21*p.rollRate)*dt
+ p.rollRate+=((bank-p.roll)*154-21*p.rollRate)*dt/mass
  p.roll+=p.rollRate*dt
  const load=clamp(p.roll/Math.max(.18,fullBank),-1,1)
  const targetYaw=grounded?limit*(counter?.64*p.turn+.36*load:.33*p.turn+.67*load):0
- p.yaw+=(targetYaw-p.yaw)*ease(grounded?(counter?22:17):5,dt)
+ p.yaw+=(targetYaw-p.yaw)*ease(grounded?(counter?22:17):5,dt/mass)
  p.pitch+=(clamp(accel*.00135,-.065,.046)-p.pitch)*ease(10,dt)
  // Relax lateral tire slip more slowly under braking. In flight retain
  // the take-off direction while the chassis can still rotate slightly.

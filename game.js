@@ -107,10 +107,10 @@ function flare(parent,color,x,y,z,w,h,opacity=1,flat=false){
 const fx=explosions(arena,flare),sparks=tireSparks(arena)
 const bars=cockpit(),eye=new T.Vector3()
 arena.add(bars);bars.visible=false
-let zoom=-1,requestedZoom=-1,first=false,tipUntil=0,previousZoom=-1
+let zoom=0,requestedZoom=0,first=false,tipUntil=0,previousZoom=0
 function resetRoundView(){
- view=2
- zoom=requestedZoom=previousZoom=-1
+ view=0
+ zoom=requestedZoom=previousZoom=0
  orbit.reset()
  setMapSize(false)
  tipUntil=performance.now()+6000
@@ -802,7 +802,8 @@ function lightFromTrail(p,dt){
  uniforms.spill.value.lerp(reflectedColor,1-Math.exp(-dt*20))
 }
 const visibleTrail=[],trailTip=[0,0,0,0]
-const aheadDistance=11
+// Aim nearer the rider in the default chase so the rear tire clears the lower HUD.
+const chaseAim=4
 let last=0,frame=0,previousPick=0,previousScore=0
 function render(t){
  if(!playing&&!inspecting&&t-last<30)return
@@ -940,7 +941,9 @@ function render(t){
  const cy=Math.max(r.base+r.lift+wide*6-close*(r.lift-1.86)+distance*Math.sin(orbit.pitch),height(cx,cz)+1.28)
  camera.position.set(cx,cy,cz)
  const aim=clearance*(1-free)
- camera.lookAt(px+(x*aheadDistance-z*r.offset)*aim,r.aim+.92-.37*aim,pz+(z*aheadDistance+x*r.offset)*aim)
+ const aheadDistance=view===0?chaseAim:11
+ const offset=r.offset*(back+aheadDistance)/(back+11)
+ camera.lookAt(px+(x*aheadDistance-z*offset)*aim,r.aim+.92-.37*aim,pz+(z*aheadDistance+x*offset)*aim)
  shake*=Math.exp(-dt*6)
  if(prefs.reduce)shake=0
  camera.rotateZ(-(prefs.reduce?.18:1)*r.bank*(1-free)+shake*(Math.random()-.5)*.25)

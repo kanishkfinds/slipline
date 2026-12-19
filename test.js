@@ -305,3 +305,16 @@ for(const bots of [2,9]){
  assert(solar.time>0,'Solar Expanse bots should survive the opening crests')
 }
 console.log('Solar Expanse knockout opening passed with two and nine CPU riders')
+
+// A quarter more mass changes response time without changing the speed targets.
+for(const [keys,force] of [[8,-34],[128,-53],[4,83-2.3-.0026*32**2]]){
+ const bike=Object.assign(spawn(0,0,0,10),{pressure:1})
+ move(bike,keys,step)
+ assert(Math.abs(bike.v-(32+force*step/1.25))<1e-8)
+}
+for(const [keys,target] of [[0,36],[32,45],[4,73]]){
+ const bike=Object.assign(spawn(0,0,0,10),{v:target})
+ move(bike,keys,step)
+ assert.equal(bike.v,target)
+}
+console.log('Heavier chassis response and steady cruising, throttle and boost speeds passed')
