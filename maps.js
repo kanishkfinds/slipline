@@ -61,7 +61,7 @@ export function pickups(n){
  const a=j*Math.PI/5+.13+i*.13
  let r=[95,211,365][i]
  while(blocked(n,-Math.sin(a)*r,Math.cos(a)*r,7)&&r>40)r-=9
- if(r>40)list.push({x:-Math.sin(a)*r,z:Math.cos(a)*r,type:(j+i+2)%3,cd:0})
+ if(r>40)list.push({x:-Math.sin(a)*r,z:Math.cos(a)*r,type:2,cd:0})
  }
  return list
 }

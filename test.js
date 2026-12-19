@@ -18,7 +18,7 @@ for(let i=0;i<100;i++)tick(g,{0:0})
 assert(!p.dead&&p.shield>0)
 console.log('Boost, jump, collision, scoring and respawn passed')
 if(process.argv.includes('--online')){
- const url='ws://localhost:4173/?map=9&room=test'+Date.now()
+ const url='ws://localhost:'+(process.env.PORT||4173)+'/?map=9&room=test'+Date.now()
  let clients=Array.from({length:10},(_,i)=>new WebSocket(url+'&bike='+(3-i%4)))
  let ids=await Promise.all(clients.map(async (s,i)=>{
  const {id,g}=JSON.parse((await once(s,'message'))[0])
@@ -27,13 +27,12 @@ if(process.argv.includes('--online')){
  return id
  }))
  assert.equal(new Set(ids).size,10)
- clients[0].send('4')
  let extra=new WebSocket(url)
  assert.equal((await once(extra,'close'))[0],4000)
  const snapshot=async()=>JSON.parse((await once(clients[1],'message'))[0])
  let data=await snapshot()
  assert(!data.bikes[ids[0]].boost)
- for(let n=0;n<70&&!data.bikes[ids[0]].energy;n++)data=await snapshot()
+ assert(data.bikes[ids[0]].hop)
  assert.equal(data.bikes[ids[0]].energy,1)
  assert(!data.bikes[ids[0]].boost)
  clients[0].send('0')
@@ -41,7 +40,7 @@ if(process.argv.includes('--online')){
  clients[0].send('4')
  for(let n=0;n<10&&!data.bikes[ids[0]].boost;n++)data=await snapshot()
  assert.equal(data.players.length,10)
- assert(data.bikes[ids[0]].boost)
+ assert(data.bikes[ids[0]].boost&&data.bikes[ids[0]].boostCD>0)
  ids.forEach((id,i)=>assert.equal(data.bikes[id].kind,3-i%4))
  clients.forEach(s=>s.close())
  console.log('Ten clients, full-room rejection and synchronized boost passed')
@@ -53,7 +52,7 @@ for(let i=0;i<maps.length;i++){
  assert(!blocked(i,b.x,b.z))
  for(const other of round.bikes)if(other!==b)assert(Math.hypot(b.x-other.x,b.z-other.z)>50)
  }
- for(const item of round.items)assert(!blocked(i,item.x,item.z))
+ for(const item of round.items)assert(item.type===2&&!blocked(i,item.x,item.z))
  round.bikes[0].zoned=true
  tick(round,{0:64})
  assert(round.slow>0)
@@ -69,10 +68,10 @@ Object.assign(g.bikes[0],{x:102,z:80,deaths:4})
 tick(g,{0:0})
 assert(g.bikes[0].out&&g.bikes[0].reason==='IMPACT')
 g=game()
-let refill=g.items.find(i=>i.type===0)
+let refill=g.items.find(i=>i.type===2)
 Object.assign(g.bikes[0],{x:refill.x,z:refill.z,energy:0})
 tick(g,{0:0})
-assert(g.bikes[0].energy===1&&refill.cd>0)
+assert(g.bikes[0].zoned&&refill.cd>0)
 console.log('Twelve arenas, slow motion, stall, elimination and pickup passed')
 
 import {racer,rides} from './model.js'
@@ -269,7 +268,7 @@ assert(elim.bikes[1].out&&elim.bikes[1].reason==='ELIMINATED'&&elim.time===0)
 
 const rush=game(10,0,{mode:'rush',minutes:1,bots:1})
 tick(rush,{0:4|16,1:0})
-assert(!rush.bikes[0].boost&&!rush.bikes[0].air&&!rush.bikes[0].energy)
+assert(rush.bikes[0].boost&&rush.bikes[0].air&&!rush.slow)
 
 for(let level=0;level<levels.length;level++)for(let botStyle=0;botStyle<botStyles.length;botStyle++){
  const sim=game(0,0,{mode:'timed',minutes:1,bots:3,level,botStyle})
@@ -290,8 +289,6 @@ for(const dir of [1,2]){
   assert.equal(drifter.boost,false)
  }
  move(drifter,4,step)
- assert.equal(drifter.boost,false)
- drifter.energy=1;move(drifter,0,step);move(drifter,4,step)
  assert.equal(drifter.boost,true)
 }
 const fireRoot=new Group(),firePool=tireSparks(fireRoot)
@@ -356,47 +353,54 @@ assert(turning.a>.88&&turning.a<.95)
 assert(boosting.v>72.99&&boosting.v<=73)
 console.log('Braking distance, loaded turn and full boost speed passed')
 
-for(const mode of ['timed','rush']){
- const match=game(10,0,{mode,bots:0}),bike=match.bikes[0]
+for(const mode of Object.keys(modes)){
+ const match=game(11,0,{mode,bots:1}),[bike,other]=match.bikes
+ Object.assign(bike,{x:-350,z:300,a:0})
+ Object.assign(other,{x:350,z:300,a:0})
+ const drive=(n,key=0)=>{for(let i=0;i<n;i++)tick(match,[key,0])}
+ assert(match.items.length&&match.items.every(item=>item.type===2))
  match.items=[]
- for(let i=0;i<30;i++)tick(match,{0:4|16|64})
- assert(!bike.boost&&!bike.air&&!match.slow)
- const pickup=type=>{
-  const item={x:bike.x,z:bike.z,type,cd:0}
-  match.items=[item];tick(match,{0:0})
-  assert.equal(item.cd,mode==='rush'?4:12)
- }
- pickup(0);pickup(1);pickup(2)
- assert(bike.energy===1&&bike.hop&&bike.zoned)
- tick(match,{0:64})
- assert.equal(match.slow,5);assert(!bike.zoned)
+ assert(bike.energy===1&&bike.hop&&!bike.zoned)
+ drive(1,4|64);assert(bike.boost&&!match.slow&&bike.boostCD===5)
+ drive(29,4)
+ drive(1,4|16);assert(bike.air&&!bike.hop&&bike.hopCD===5)
+ const item={x:bike.x,z:bike.z,type:2,cd:0}
+ match.items=[item];drive(1,4|16)
+ assert.equal(item.cd,mode==='rush'?4:12)
+ assert(bike.zoned)
+ drive(1,4|16|64);assert.equal(match.slow,2);assert(!bike.zoned)
  const start=match.time
- for(let i=0;i<299;i++)tick(match,{0:64})
- assert(match.slow>0)
- tick(match,{0:64});assert.equal(match.slow,0)
- assert(Math.abs(start-match.time-2.5)<1e-7)
- tick(match,{0:4|16})
- assert(bike.boost&&bike.air&&!bike.hop)
- for(let i=0;i<185;i++)tick(match,{0:0})
- assert(!bike.boost&&!bike.air&&!bike.energy)
- tick(match,{0:4|16|64})
- assert(!bike.air&&!bike.boost&&!match.slow)
+ drive(119,84);assert(match.slow>0)
+ drive(1,84);assert.equal(match.slow,0)
+ assert(Math.abs(start-match.time-(mode==='cycle'?1.4:1))<1e-7)
+ drive(147,84);assert(bike.boostCD>0&&!bike.energy)
+ drive(1,84);assert(bike.energy===1&&!bike.boost&&!bike.hop)
+ drive(29,84);assert(!bike.hop)
+ drive(1,84);assert(bike.hop&&!bike.air)
+ drive(1);drive(1,20);assert(bike.boost&&bike.air)
+}
+for(const mode of ['timed','cycle']){
+ const match=game(11,0,{mode,bots:1}),bike=match.bikes[0]
+ Object.assign(bike,{x:449.99,a:Math.PI/2})
+ tick(match,[20,0]);assert(bike.dead)
+ for(let i=0;i<105;i++)tick(match,[0,0])
+ assert(!bike.dead&&!bike.hop&&!bike.energy&&bike.boostCD>3)
 }
 for(const hop of [true,false]){
  const match=game(10,0,{bots:1})
  const [a,b]=match.bikes
  Object.assign(a,{x:0,z:14,a:0,shield:0,hop})
  b.trail=[[-4,0,181,0],[4,0,180.5,0]]
- for(let i=0;i<32;i++)tick(match,{0:16,1:0})
+ for(let i=0;i<32;i++)tick(match,{0:hop?16:0,1:0})
  assert.equal(!!a.dead,!hop)
 }
-console.log('Pickup-only abilities, five-second Zoned, consumption and trail clearance passed')
+console.log('Independent five-second refresh, two-second Zoned, respawn and trail clearance passed')
 
 import {PowerLatch} from './powers.js'
 const taps=new PowerLatch()
 taps.update(16,0);taps.update(0,16)
 const slowed=game(10,0,{bots:0})
-slowed.slow=5;slowed.bikes[0].hop=true
+slowed.slow=2;slowed.bikes[0].hop=true
 tick(slowed,{0:taps.read(0)})
 assert.equal(slowed.bikes[0].air,0)
 assert.equal(taps.read(0),0)

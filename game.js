@@ -1,4 +1,4 @@
-import {powers,available,PowerLatch} from './powers.js'
+import {powers,available,PowerLatch,refreshSeconds} from './powers.js'
 import {platform as portal,track} from './platform.js'
 import {padInput,steering} from './controls.js'
 import {raceRenderer,openStudio,presets} from './engine.js'
@@ -782,20 +782,24 @@ const slots=powers.map(({name,color,key,bit,path})=>{
  touch.style.setProperty('--light',color)
  badge.innerHTML='<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="'+path+'"/></svg>'+name+' <small>'+key+'</small>'
  $('#inventory').append(badge)
- return {badge,touch}
+ return {badge,touch,hint:badge.querySelector('small'),key,name}
 })
 function updateInventory(p){
- let ready=false
- slots.forEach(({badge,touch},i)=>{
+ slots.forEach(({badge,touch,hint,key,name},i)=>{
   const armed=!!available(p,i)&&!p.dead
   const active=i===0?p.boost:i===1?!!p.air:!!g.slow
-  ready||=armed
+  const remaining=i===0?p.boostCD:i===1?p.hopCD:0
+  const wait=remaining>0&&!p.dead?Math.ceil(remaining*10)/10:0
+  const label=wait?wait.toFixed(1)+'s':key
+  if(hint.textContent!==label)hint.textContent=label
+  const button=wait?name+' '+Math.ceil(wait)+'s':name
+  if(touch.textContent!==button)touch.textContent=button
   badge.classList.toggle('ready',armed)
   touch.classList.toggle('ready',armed)
   badge.classList.toggle('using',active)
  })
  const bounty=g.mode==='bounty'&&g.bountyId>=0
- $('#power').textContent=g.slow?'ZONED  /  '+g.slow.toFixed(1)+' s':bounty?(g.bountyId===p.id?'YOU ARE BOUNTY (+2 KO)':'Bounty · '+riderLabel(g.bikes[g.bountyId])):ready||p.air||p.dead?'':'Ride through a beacon to charge a power'
+ $('#power').textContent=g.slow?'ZONED  /  '+g.slow.toFixed(1)+' s':bounty?(g.bountyId===p.id?'YOU ARE BOUNTY (+2 KO)':'Bounty · '+riderLabel(g.bikes[g.bountyId])):p.zoned||p.air||p.dead?'':'Collect a violet beacon for slow motion'
 }
 function ui(p){
  const seconds=Math.ceil(g.time)
@@ -815,7 +819,7 @@ function ui(p){
  const livesLeft=g.cycle&&p.out?0:g.sudden?1:Math.max(0,g.lives-p.deaths)
  $('#stats').textContent=p.score+' KOs · '+(g.lives?livesLeft+(livesLeft===1?' life':' lives'):g.mode==='elim'?'Elim '+Math.ceil(g.elim)+'s':(socket?players.length+' online':(room?'1v1 · ':'')+g.bots+' CPU'))
  $('b').textContent=Math.round(p.dead?0:p.v*3.6)
- $('#charge').style.width=p.energy*100+'%';$('#charge').style.background=itemColors[0]
+ $('#charge').style.width=(p.dead?0:p.boost?p.energy:1-p.boostCD/refreshSeconds)*100+'%';$('#charge').style.background=itemColors[0]
  $('#fuel').textContent=p.boost?'BOOST '+(p.energy*(g.cycle?.boostDuration??3)).toFixed(1)+'s':''
  $('#jump').textContent=g.cycle&&p.air?'HOP':p.brake?'SLOW':p.drift?(p.driftCharge>=.45?'DRIFT FIRE!':'DRIFT'):p.air?'HOP':''
  const look=$('#look')

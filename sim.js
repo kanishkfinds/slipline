@@ -1,5 +1,5 @@
 import {cycleTick,prepareCycle} from './cycle.js'
-import {available,powerMask} from './powers.js'
+import {available,powerMask,recharge,carryCooldowns,zonedSeconds} from './powers.js'
 import {settings} from './rules.js'
 import {ride,brakeDeceleration} from './handling.js'
 import {blocked,pickups} from './maps.js'
@@ -15,7 +15,7 @@ export const edge=450,step=1/60
   a+=.13
   if(i%22===21)r=195+(i%5)*32
   }
-  return {map,compression:0,grade:0,held:0,queued:0,hop:false,zoned:false,brake:0,hard:false,pressure:0,roll:0,rollRate:0,pitch:0,yaw:0,slip:0,drift:0,driftDir:0,driftCharge:0,reason:'',out:false,elimOrder:0,keys:0,think:0,id,x:-Math.sin(a)*r,z:Math.cos(a)*r,a:a+.13,v:32,turn:0,energy:0,boost:false,air:0,vy:0,shield:2,dead:0,score,deaths,trail:[]}
+  return {map,compression:0,grade:0,held:0,queued:0,hop:true,hopCD:0,boostCD:0,zoned:false,brake:0,hard:false,pressure:0,roll:0,rollRate:0,pitch:0,yaw:0,slip:0,drift:0,driftDir:0,driftCharge:0,reason:'',out:false,elimOrder:0,keys:0,think:0,id,x:-Math.sin(a)*r,z:Math.cos(a)*r,a:a+.13,v:32,turn:0,energy:1,boost:false,air:0,vy:0,shield:2,dead:0,score,deaths,trail:[]}
  }
  export function game(map=0,lives=0,options={},humans=1){
   const rules=settings(lives?{...options,mode:lives===1?'knockout':'survival'}:options,humans)
@@ -28,7 +28,7 @@ export const edge=450,step=1/60
   for(const b of bikes){
    const x=b.x+Math.sin(b.a)*48,z=b.z-Math.cos(b.a)*48
    if(!blocked(map,x,z,5)&&!items.some(q=>Math.hypot(q.x-x,q.z-z)<12))
-    items.push({x,z,type:0,cd:0})
+    items.push({x,z,type:2,cd:0})
   }
   return {map,...rules,items,slow:0,phase:0,elim:rules.mode==='elim'?25:0,elimCount:0,bountyId:-1,time:rules.duration,bikes}
  }
@@ -121,6 +121,7 @@ export const edge=450,step=1/60
  }
  export function tick(g,inputs){
   if(g.time<=0)return
+  for(const p of g.bikes)if(!p.out)recharge(p,step)
   if(g.cycle)return cycleTick(g,inputs,step,bot,spawn)
   if(g.slow>0){
    g.slow=Math.max(0,Math.round(g.slow*60)-1)/60
@@ -147,17 +148,15 @@ export const edge=450,step=1/60
   const trailLife=g.trailLife||7
   for(let p of g.bikes){
    if(p.out)continue
-   if(p.dead>0){p.dead-=step;if(p.dead<=0)Object.assign(p,spawn(p.id,p.score,p.deaths,g.map,g.bikes,g.bikes.length));continue}
+   if(p.dead>0){p.dead-=step;if(p.dead<=0)Object.assign(p,spawn(p.id,p.score,p.deaths,g.map,g.bikes,g.bikes.length),carryCooldowns(p));continue}
    if(inputs[p.id]==null&&(!p.think||--p.think<=0)){p.keys=bot(p,g);p.think=[12,6,3,2][Math.min(3,g.level|0)]}
    p.keys=(inputs[p.id]??p.keys)|p.queued
    p.queued=0
-   if((p.keys&64)&&!(p.held&64)&&p.zoned&&!g.slow){g.slow=5;g.phase=0;p.zoned=false}
+   if((p.keys&64)&&!(p.held&64)&&p.zoned&&!g.slow){g.slow=zonedSeconds;g.phase=0;p.zoned=false}
    move(p,p.keys,step)
    for(const item of g.items)if(!item.cd&&!available(p,item.type)&&(p.x-item.x)**2+(p.z-item.z)**2<28){
     item.cd=g.mode==='rush'?4:12;p.pick=(p.pick||0)+1;p.reward=item.type
-    if(item.type===0)p.energy=1
-    else if(item.type===1)p.hop=true
-    else p.zoned=true
+    p.zoned=true
    }
    const t=p.trail
    while(t.length&&t[0][2]-g.time>trailLife)t.shift()

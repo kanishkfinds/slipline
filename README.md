@@ -30,9 +30,9 @@ See the [audit](docs/AUDIT.md), [architecture](docs/ARCHITECTURE.md), [graphics 
 Choose **Light Cycle** in match setup. Quick play adds one to three CPU riders. In Multiplayer, choose two to four human seats including yourself, then add CPU riders up to four total. Share the room code with everyone. The host starts the countdown when all human seats are filled and resolves every collision.
 
 - Start at 68 km/h. Hold W to reach 100 km/h or S to slow down to 22 km/h. Release both to maintain speed.
-- Collect a beacon to charge Shift (135 km/h Boost for 2 seconds), Space (0.55-second Hop), or E (five seconds at 0.7× arena speed). Beacons recharge after 12 game seconds.
+- Shift boosts to 135 km/h for two seconds. Space hops for 0.55 seconds. Both start ready and recharge independently five seconds after use. Collect a violet beacon and press E for two seconds at 0.7× arena speed.
 - Each rider starts with three lives. Walls, the perimeter and all trails cost a life. Direct bike contact is harmless. Trails last five seconds and have a one-metre collision width.
-- Crashing clears your trail and charges. The mint ring and countdown mark two seconds of trail protection after respawn. Boundaries and obstacles remain lethal.
+- Crashing clears your trail and stored Zoned charge. Boost and Hop cooldowns keep counting down. The mint ring and countdown mark two seconds of trail protection after respawn. Boundaries and obstacles remain lethal.
 - Last rider standing wins. At timeout, most lives wins. Only tied leaders enter single-life Sudden Death. Stay inside the shrinking red square. Simultaneous final losses restart the deciding heat.
 
 Tune Light Cycle speed and mode settings in [cycleRules](cycle.js). The controls and timings below describe the original modes.
@@ -70,8 +70,6 @@ Use the arrows below the bike or the keyboard left and right arrows to choose a 
 
 ## Riding
 
-![Boost, Hop and Zoned arena beacons](docs/pickups.jpg)
-
 Left-click the arena once for continuous 360° mouse look. Press Esc to release the cursor and return to the chase view. On touchscreens or if the browser blocks mouse capture, drag to look around. Hold Q to look back. C cycles through three chase distances and resets zoom.
 
 Every round starts in a close third-person chase view. Press M or tap the map to double its size in the lower-left corner. Press M or tap again to shrink it. Scroll up to move closer and enter helmet view at maximum zoom. Scroll down for a wide overview. The + and − keys and the touch zoom buttons do the same. Press F to switch directly between the helmet and chase views. The instrument panel shows speed and boost charge.
@@ -79,10 +77,10 @@ Every round starts in a close third-person chase view. Press M or tap the map to
 The default chase view follows the bike through a turn with a delayed bank. Tap to change lines, hold to carve a wider arc at speed, and brake before tighter bends. Boost pulls the camera back and opens the field of view.
 
 - Steer with A/D or arrows. W or Up accelerates toward 162 km/h. S or Down slows the bike to about 32 km/h for tight turns. Hold Ctrl + A to drift left or Ctrl + D to drift right with fiery tire sparks and steam. Releasing a drift leaves boost under manual control. Touch screens have matching W and S controls.
-- Riders start empty. Drive through a glowing beacon to store one charge of that type. Crashing clears your inventory. Normal beacons return after 12 simulation seconds.
+- Boost and Hop start ready. Each refreshes five seconds after use, even during slow motion or respawn. Press again to use a refreshed action. Violet beacons give one Zoned charge and normally return after 12 game seconds.
 - **Boost** (gold bolt, Shift) gives three seconds of acceleration up to about 263 km/h. Braking cancels it.
 - **Hop** (mint arrow, Space) lifts the bike over energy walls. Tires follow the road through ramp crests until you activate Hop.
-- **Zoned** (violet hourglass, E) slows the whole arena to half speed for five seconds. Another charge cannot extend it while active.
+- **Zoned** (violet hourglass, E) slows the whole arena to half speed for two seconds. Another charge cannot extend it while active.
 - Use Exit to leave a match. The speaker toggles synthesized sound. The engine, air rush, tire scrub, landings and passing rivals react to speed and movement.
 - Trails last seven seconds. Your own becomes dangerous after 0.45 seconds. A respawn gives two seconds of trail protection. The perimeter and walls remain lethal.
 - Timed mode awards one KO per rival caught in your trail. Highest score after three minutes wins. Survival gives five lives. The last rider wins, or the rider with the most remaining lives at timeout. KOs break ties.

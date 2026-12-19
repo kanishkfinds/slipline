@@ -1,12 +1,12 @@
 // SI units except the three speed settings, which are in km/h.
 import {blocked} from './maps.js'
-import {available} from './powers.js'
+import {available,carryCooldowns,zonedSeconds} from './powers.js'
 import {ride} from './handling.js'
 
 export const cycleRules=Object.freeze({
  minSpeed:22, speed:100, boostSpeed:135, spawnSpeed:68,
  acceleration:12, braking:14, boostAcceleration:26, boostDuration:2,
- hopDuration:.55, hopHeight:2.35, clearance:1.28, zonedDuration:5, slowScale:.7,
+ hopDuration:.55, hopHeight:2.35, clearance:1.28, zonedDuration:zonedSeconds, slowScale:.7,
  yaw:2.95, cornerSpeed:25, lives:3, shield:2, respawn:1.6,
  trailLife:5, trailWidth:1, trailInterval:.05, rearOffset:1.04,
  pickupDelay:12, pickupRadius:5.3, spawnClearance:9, spawnDistance:42,
@@ -26,9 +26,7 @@ function collect(g,p,c){
   item.cd=c.pickupDelay
   p.pick=(p.pick||0)+1
   p.reward=item.type
-  if(item.type===0)p.energy=1
-  else if(item.type===1)p.hop=true
-  else p.zoned=true
+  p.zoned=true
  }
 }
 
@@ -80,7 +78,7 @@ function respawn(g,p,c,spawn){
   if(blocked(g.map,...a,c.spawnClearance)||g.bikes.some(q=>!q.dead&&(
     distance2(q.x,q.z,a,b)<c.spawnClearance**2||
     q.trail.some((v,j,t)=>j&&touches(a,b,t[j-1],v,c.spawnClearance)))))continue
-  Object.assign(p,prepareCycle(next,c),{deaths:p.deaths,pick:p.pick||0})
+  Object.assign(p,prepareCycle(next,c),carryCooldowns(p),{deaths:p.deaths,pick:p.pick||0})
   return
  }
  // The next tick retries if no clear lane exists.

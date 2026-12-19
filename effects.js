@@ -26,6 +26,7 @@ export function terrainProps(root,g,height){
  const obj=new T.Object3D()
  const groups=powers.map((power,type)=>{
   const items=g.items.filter(v=>v.type===type)
+  if(!items.length)return null
   const icons=new T.InstancedMesh(new T.PlaneGeometry(8.4,8.4),beacon(power),items.length)
   const ring=new T.InstancedMesh(new T.TorusGeometry(3.9,.13,6,36),new T.MeshBasicMaterial({color:power.color,toneMapped:false}),items.length)
   for(const mesh of [icons,ring]){
@@ -34,7 +35,7 @@ export function terrainProps(root,g,height){
    temp.add(mesh)
   }
   return {items,icons,ring}
- })
+ }).filter(Boolean)
  return {
  update(t,camera){
   landmarks.update(t)

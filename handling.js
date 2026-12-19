@@ -1,3 +1,4 @@
+import {refreshSeconds} from './powers.js'
 import {ground} from './maps.js'
 // Fixed-step arcade dynamics. Bank loads the tires before the heading changes.
 export const ease=(rate,dt)=>1-Math.exp(-rate*dt)
@@ -28,9 +29,11 @@ export function ride(p,k,dt,c=null){
  p.brake=braking?p.brake+dt:0
  p.hard=!c&&hard
  p.pressure+=((braking?1:0)-p.pressure)*ease(braking?15:22,dt)
- // A pickup arms one press. Holding a key across a pickup cannot spend it.
+ // Recharge never triggers a held action. Wait for a fresh press.
  const pressed=k&~p.held
  p.held=k
+ const wasBoosting=p.boost
+ if(grounded&&(pressed&16)&&p.hop)p.hopCD=refreshSeconds
  if(c){
   if((pressed&4)&&p.energy===1&&!p.boost)p.boostLeft=c.boostDuration
   p.boost=p.boostLeft>0
@@ -47,6 +50,7 @@ export function ride(p,k,dt,c=null){
    if(p.energy<1e-8)p.energy=0
   }
  }
+ if(!wasBoosting&&p.boost)p.boostCD=refreshSeconds
  const v=p.v
  const base=ground(p.map,p.x,p.z)
  const slope=(ground(p.map,p.x+Math.sin(p.a),p.z-Math.cos(p.a))-base)
@@ -99,7 +103,7 @@ export function ride(p,k,dt,c=null){
  p.z-=Math.cos(bearing)*(v+p.v)*.5*dt
  const floor=ground(p.map,p.x,p.z)
  const rise=(floor-base)/dt
- // Suspension follows the surface through convex crests. Only a collected
+ // Suspension follows the surface through convex crests. Only a deliberate
  // Hop separates the tires from it, with a bounded arc relative to the deck.
  p.compression*=Math.exp(-dt*8)
  if(c){
