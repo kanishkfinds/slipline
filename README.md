@@ -1,5 +1,7 @@
 # Slipline 2.0 · BLACKOUT
 
+**[▶ Play Slipline 2.0 in your browser](https://kanishkfinds.github.io/slipline/)**
+
 Cut off other riders with your light trail, jump their walls and release a charged drift for extra speed. Select **Play** to start. Adjust the rules just above Quick play.
 
 ![Neon Metropolis](docs/after.jpg)
