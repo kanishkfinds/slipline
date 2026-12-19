@@ -230,7 +230,7 @@ document.addEventListener('pointerlockchange',()=>{
 })
 document.addEventListener('mousemove',e=>{
  if(locked()&&orbit.pointer===mouseLook)
-  orbit.move(mouseLook,orbit.lastX+e.movementX,orbit.lastY+e.movementY,innerWidth,innerHeight,!first)
+  orbit.move(mouseLook,orbit.lastX+e.movementX,orbit.lastY+e.movementY,innerWidth,innerHeight,true,first)
 })
 canvas.onpointerdown=e=>{
  if(e.button!==0||orbit.pointer!==null)return
@@ -243,7 +243,7 @@ canvas.onpointerdown=e=>{
  }
 }
 canvas.onpointermove=e=>{
- if(playing)orbit.move(e.pointerId,e.clientX,e.clientY,innerWidth,innerHeight,e.pointerType==='mouse'&&!first)
+ if(playing)orbit.move(e.pointerId,e.clientX,e.clientY,innerWidth,innerHeight,e.pointerType==='mouse',first)
  if(drag!==null&&!playing){garageYaw+=(e.clientX-drag)*.009;drag=e.clientX}
 }
 canvas.onlostpointercapture=e=>{drag=null;orbit.release(e.pointerId)}

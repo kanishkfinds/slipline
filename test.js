@@ -181,13 +181,13 @@ console.log('Switchback reversed yaw after',Math.round(crossed*1000/60),'ms')
 for(const chase of [true,false])for(const direction of [-1,1]){
  const orbit=new Orbit()
  orbit.start('mouse',0,0,0)
- orbit.move('mouse',direction*50,direction*30,1000,600,chase)
+ orbit.move('mouse',direction*50,direction*30,1000,600,true,!chase)
  orbit.update(0,1/30)
  const lateral=(chase?-1:1)*Math.sin(orbit.yaw)
- assert.equal(Math.sign(lateral),direction)
- assert.equal(Math.sign(orbit.pitch),-direction)
+ assert.equal(Math.sign(lateral),-direction)
+ assert.equal(Math.sign(orbit.pitch),direction)
 }
-console.log('Mouse axes follow camera position in chase view and gaze in first person')
+console.log('Both mouse axes reversed in chase and first-person views')
 
 for(const fps of [15,30,60,120]){
  const orbit=new Orbit()
