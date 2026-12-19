@@ -1,3 +1,4 @@
+import {PowerLatch} from './powers.js'
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs'
 import {WebSocketServer} from 'ws'
@@ -19,7 +20,11 @@ new WebSocketServer({server,maxPayload:64}).on('connection',(s,req)=>{
  s.kind=Number(params.get('bike'))&3;r.g.bikes[id].kind=s.kind
  r.clients.set(id,s);r.inputs[id]=0
  s.send(JSON.stringify({id,g:r.g}))
- s.on('message',m=>r.inputs[id]=Number(m)&511)
+ s.taps=new PowerLatch();s.keys=0
+ s.on('message',m=>{
+  const keys=Number(m)&511
+  s.taps.update(keys,s.keys);s.keys=keys
+ })
  s.on('close',()=>{r.clients.delete(id);delete r.inputs[id];if(!r.clients.size)rooms.delete(key)})
 })
 let n=0,last=performance.now()
@@ -28,6 +33,7 @@ setInterval(()=>{
  while(last<now){
  last+=1000/60;n++
  for(let r of rooms.values()){
+ for(const [id,s] of r.clients)r.inputs[id]=s.taps.read(s.keys)
  tick(r.g,r.inputs)
  if(n%3)continue
  const packet=JSON.stringify({time:r.g.time,slow:r.g.slow,cd:r.g.items.map(i=>+i.cd.toFixed(2)),players:[...r.clients.keys()],bikes:r.g.bikes.map(({trail,...b})=>({...b,tail:trail.at(-1)}))})

@@ -1,30 +1,70 @@
 import * as T from 'three'
 import {burstSound} from './audio.js'
 import {scenery} from './scenery.js'
-export const itemColors=['#ffbc28','#45ffdb','#d389ff']
+import {powers} from './powers.js'
+export const itemColors=powers.map(power=>power.color)
+function beacon({color,path}){
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=192
+ const c=canvas.getContext('2d')
+ c.translate(96,96)
+ const aura=c.createRadialGradient(0,0,48,0,0,96)
+ aura.addColorStop(0,color+'88');aura.addColorStop(1,color+'00')
+ c.fillStyle=aura;c.fillRect(-96,-96,192,192)
+ c.strokeStyle=c.shadowColor=color;c.shadowBlur=13;c.lineWidth=5;c.lineJoin='round'
+ c.beginPath()
+ for(let i=0;i<6;i++)c.lineTo(61*Math.sin(i*Math.PI/3),61*Math.cos(i*Math.PI/3))
+ c.closePath();c.fillStyle='#050917';c.fill();c.stroke()
+ c.scale(3.4,3.4);c.translate(-12,-12)
+ c.fillStyle=color;c.fill(new Path2D(path),'evenodd')
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
+ return new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,toneMapped:false})
+}
 export function terrainProps(root,g,height){
  const temp=new T.Group();root.add(temp)
  const landmarks=scenery(root,g.map,height)
  const obj=new T.Object3D()
- const gem=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial(),g.items.length)
- const ring=new T.InstancedMesh(new T.TorusGeometry(3.7,.11,6,28),new T.MeshBasicMaterial(),g.items.length)
- temp.add(gem,ring)
- g.items.forEach(({x,z,type},i)=>{
- let color=new T.Color(itemColors[type])
- gem.setColorAt(i,color);ring.setColorAt(i,color)
+ const groups=powers.map((power,type)=>{
+  const items=g.items.filter(v=>v.type===type)
+  const icons=new T.InstancedMesh(new T.PlaneGeometry(8.4,8.4),beacon(power),items.length)
+  const ring=new T.InstancedMesh(new T.TorusGeometry(3.9,.13,6,36),new T.MeshBasicMaterial({color:power.color,toneMapped:false}),items.length)
+  for(const mesh of [icons,ring]){
+   mesh.frustumCulled=false
+   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+   temp.add(mesh)
+  }
+  return {items,icons,ring}
  })
  return {
- update(t){
- landmarks.update(t)
- g.items.forEach(({x,z,cd},i)=>{
- let y=height(x,z),s=cd?0:1
- obj.position.set(x,y+2.6+.5*Math.sin(t*.003+i),z);obj.rotation.set(.2,t*.002,0);obj.scale.set(s,1.96*s,s);obj.updateMatrix();gem.setMatrixAt(i,obj.matrix)
- obj.rotation.set(-Math.PI/2,0,0);obj.position.y=y+.25;obj.scale.setScalar(s);obj.updateMatrix();ring.setMatrixAt(i,obj.matrix)
- })
- gem.instanceMatrix.needsUpdate=ring.instanceMatrix.needsUpdate=true
+ update(t,camera){
+  landmarks.update(t)
+  for(const {items,icons,ring} of groups){
+   let n=0,m=0
+   for(const {x,z,cd} of items){
+    const age=(g.mode==='rush'?4:12)-cd
+    if(cd&&age>.36)continue
+    const y=height(x,z)
+    if(!cd){
+     obj.position.set(x,y+3.25+.32*Math.sin(t*.003+x),z)
+     obj.quaternion.copy(camera.quaternion)
+     const proximity=Math.min(1,obj.position.distanceTo(camera.position)/25)
+     obj.scale.setScalar(proximity*(1+.044*Math.sin(t*.005+z)))
+     obj.updateMatrix();icons.setMatrixAt(n++,obj.matrix)
+    }
+    obj.rotation.set(-Math.PI/2,0,0)
+    obj.position.set(x,y+.18+(cd?age*7:0),z)
+    obj.scale.setScalar(cd?Math.max(0,1-age/.36):1)
+    obj.updateMatrix();ring.setMatrixAt(m++,obj.matrix)
+   }
+   icons.count=n;ring.count=m
+   icons.instanceMatrix.needsUpdate=ring.instanceMatrix.needsUpdate=true
+  }
  },
- dispose(){landmarks.dispose();root.remove(temp);for(let m of temp.children){m.dispose();m.geometry.dispose();m.material.dispose()}}
+ dispose(){
+  landmarks.dispose();root.remove(temp)
+  for(const m of temp.children){m.dispose();m.geometry.dispose();m.material.map?.dispose();m.material.dispose()}
  }
+}
 }
 export function explosions(root,flare){
  const effects=[]

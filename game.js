@@ -1,3 +1,4 @@
+import {powers,available,PowerLatch} from './powers.js'
 import {platform as portal,track} from './platform.js'
 import {padInput,steering} from './controls.js'
 import {raceRenderer,openStudio,presets} from './engine.js'
@@ -376,6 +377,7 @@ function begin(){
  $('#config').hidden=!!(room||socket)
  $('#config').textContent='Pause'
 
+ localTaps.pending=guestTaps.pending=0
  cursor=0;beep=-1
  $('#replay').hidden=!!(room||socket)
  if(!replaying&&!room&&!socket){
@@ -404,7 +406,7 @@ function begin(){
  follow(rig,watched(),step,view,height,g.slow)
  Object.assign(prior,rig)
  for(const b of g.bikes)savePose(b)
- angle=g.bikes[id].a;acc=0;wait=0;display(true)
+ angle=g.bikes[id].a;acc=0;wait=0;display(true);ui(g.bikes[id])
 }
 function leave(msg=''){
  stopMatch(false);$('#config').hidden=false;$('#config').textContent='Settings'
@@ -528,7 +530,10 @@ function joinMatch(){
    if(Number.isInteger(data?.bike)&&(!playing||!g.time)){
     guestBike=data.bike&3
     if(!playing)startDuelRound()
-   }else if(Number.isInteger(data))room.input=data&511
+   }else if(Number.isInteger(data)){
+    if(!countdown)guestTaps.update(data,room.input)
+    room.input=data&511
+   }
   }else if(data?.g){
    g=data.g;id=1;players=[0,1];countdown=3;lobby.close();begin()
   }else if(playing&&data?.bikes){countdown=data.countdown;sync(data)}
@@ -554,7 +559,7 @@ $('#again').onclick=()=>{
 }
 function hostTick(){
  if(countdown>0)countdown=Math.max(0,countdown-step)
- else tick(g,{0:keys,1:room.input})
+ else tick(g,{0:localTaps.read(keys),1:guestTaps.read(room.input)})
  if(++room.frame%3===0)room.send({time:g.time,countdown,slow:g.slow,elim:g.elim,bountyId:g.bountyId,players,cd:g.items.map(v=>v.cd),
   bikes:g.bikes.map(({trail,...b})=>({...b,tails:trail.slice(-2)}))})
 }
@@ -591,7 +596,7 @@ function sync(data){
  })
 }
 const codes={KeyB:128,KeyE:64,KeyA:1,ArrowLeft:1,KeyD:2,ArrowRight:2,ShiftLeft:4,ShiftRight:4,KeyS:8,ArrowDown:8,Space:16,KeyW:32,ArrowUp:32,ControlLeft:256,ControlRight:256}
-const steerTick=steering()
+const steerTick=steering(),localTaps=new PowerLatch(),guestTaps=new PowerLatch()
 let buttons=0,pad={mask:0,steer:0},touchDir=0,sensitivity=1
 function press(k,on){
  buttons=on?buttons|k:buttons&~k
@@ -600,6 +605,7 @@ function press(k,on){
 function applyKeys(turn=keys&3){
  const next=buttons|pad.mask|(buttons&3?0:touchDir||pad.steer?turn:0)
  if(next===keys)return
+ if(playing&&!countdown)localTaps.update(next,keys)
  keys=next
  if(room&&!room.host)room.send(keys)
  if(socket?.readyState===1)socket.send(String(keys))
@@ -670,7 +676,7 @@ let running=false,firstMatch=true,paused=false
 function pause(){
  if(settingsPanel.open||room||socket||inspecting||lobby.open||$('#options').open)return
  paused=playing
- if(paused){press(511,false);sound(null);portal('pause')}
+ if(paused){localTaps.pending=0;press(511,false);sound(null);portal('pause')}
  $('#panelTitle').textContent=paused?'Paused':'Settings'
  $('#done').textContent=paused?'Resume':'Done'
  settingsPanel.showModal()
@@ -718,17 +724,38 @@ function riderLabel(b){
  if(socket&&players.includes(b.id))return 'Player '+(b.id+1)
  return names[b.id]||'CPU'
 }
+const slots=powers.map(({name,color,key,bit,path})=>{
+ const badge=document.createElement('div'),touch=$('[data-k="'+bit+'"]')
+ badge.style.setProperty('--light',color)
+ touch.style.setProperty('--light',color)
+ badge.innerHTML='<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="'+path+'"/></svg>'+name+' <small>'+key+'</small>'
+ $('#inventory').append(badge)
+ return {badge,touch}
+})
+function updateInventory(p){
+ let ready=false
+ slots.forEach(({badge,touch},i)=>{
+  const armed=!!available(p,i)&&!p.dead
+  const active=i===0&&p.boost
+  ready||=armed
+  badge.classList.toggle('ready',armed)
+  touch.classList.toggle('ready',armed)
+  badge.classList.toggle('using',active)
+ })
+ const bounty=g.mode==='bounty'&&g.bountyId>=0
+ $('#power').textContent=g.slow?'ZONED  /  '+g.slow.toFixed(1)+' s':bounty?(g.bountyId===p.id?'YOU ARE BOUNTY (+2 KO)':'Bounty · '+riderLabel(g.bikes[g.bountyId])):ready||p.air||p.dead?'':'Ride through a beacon to charge a power'
+}
 function ui(p){
  const seconds=Math.ceil(g.time)
  $('#clock').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
  $('#hud').classList.toggle('slow',g.slow>0)
- const bountyText=g.mode==='bounty'&&g.bountyId>=0?(g.bountyId===p.id?'YOU ARE BOUNTY (+2 KO)':'Bounty: '+riderLabel(g.bikes[g.bountyId])):'E · Slow motion ready'
- $('#power').textContent=g.slow?'SLOW MOTION  '+g.slow.toFixed(1):p.zone?'Slow motion · '+Math.ceil(p.zone)+'s':bountyText
+ updateInventory(p)
  const livesLeft=Math.max(0,g.lives-p.deaths)
  $('#stats').textContent=p.score+' KOs · '+(g.lives?livesLeft+(livesLeft===1?' life':' lives'):g.mode==='elim'?'Elim '+Math.ceil(g.elim)+'s':(socket?players.length+' online':(room?'1v1 · ':'')+g.bots+' CPU'))
  $('b').textContent=Math.round(p.dead?0:p.v*3.6)
- $('#charge').style.width=p.energy*100+'%';$('#charge').style.background=p.empty?'#ff3572':bikes[id].col
- $('#jump').textContent=p.brake?'BRAKE':p.drift?(p.driftCharge>=.45?'DRIFT FIRE!':'DRIFT'):p.cool?'Jump '+p.cool.toFixed(1):'Jump'
+ $('#charge').style.width=p.energy*100+'%';$('#charge').style.background=itemColors[0]
+ $('#fuel').textContent=p.boost?'BOOST '+(p.energy*3).toFixed(1)+'s':''
+ $('#jump').textContent=p.brake?'BRAKE':p.drift?(p.driftCharge>=.45?'DRIFT FIRE!':'DRIFT'):p.air?'HOP':''
  const look=$('#look')
  look.hidden=!(replaying||orbit.rear||orbit.pointer!==null)||!!p.dead
  if(!look.hidden)look.textContent=replaying?'REPLAY':orbit.rear?'REAR VIEW':'FREE LOOK'
@@ -764,7 +791,7 @@ function ui(p){
   $('#again').textContent='Rematch'
  }
  }else{
- $('#message').textContent=countdown>0?Math.ceil(countdown):p.out?'OUT · Watching '+riderLabel(watched()):p.dead?p.reason:p.hard?'RELEASE TO AVOID STALL':performance.now()<until?notify:p.shield>1&&g.time>g.duration-3?modes[g.mode][0]:''
+ $('#message').textContent=countdown>0?Math.ceil(countdown):p.out?'OUT · Watching '+riderLabel(watched()):p.dead?p.reason:p.hard?'RELEASE TO AVOID STALL':performance.now()<until?notify:''
  }
  radar.fillStyle='#0b0927';radar.fillRect(0,0,280,280);radar.strokeStyle='#a558bc';radar.strokeRect(1,1,278,278)
  radar.save();radar.translate(140,140);radar.scale(.31,.31)
@@ -823,7 +850,7 @@ function render(t){
  if(room?.host)hostTick()
  else if(!socket&&!room){
   if(g.time){
-   if(!replaying)tape.inputs[cursor]=keys
+   if(!replaying)tape.inputs[cursor]=localTaps.read(keys)
    tick(g,{0:tape.inputs[cursor++]})
   }
  }
@@ -853,11 +880,12 @@ function render(t){
  })
  floorMat.uniforms.team.value.set(bikes[p.id].col).convertLinearToSRGB()
  if(me.pick>previousPick||me.score>previousScore){
- notify=me.score>previousScore?(me.score-previousScore>=2?'+2 BOUNTY KO':'+1 KO'):['BOOST CHARGED','JUMP READY','SLOW MOTION READY'][me.reward]
+ notify=me.score>previousScore?(me.score-previousScore>=2?'+2 BOUNTY KO':'+1 KO'):powers[me.reward].name.toUpperCase()+' READY'
  until=t+950
  }
+ if(until>t&&notify.endsWith(' READY')&&(me.dead||!available(me,me.reward)||(me.reward===0&&me.boost)))until=0
  previousPick=me.pick||0;previousScore=me.score
- props.update(t);fx.update(dt)
+ fx.update(dt)
  floorMat.uniforms.lamp.value.set(pose.x,pose.z,p.dead?0:Math.sin(pose.a),p.dead?0:-Math.cos(pose.a))
  floorMat.uniforms.blast.value.z*=Math.exp(-dt*5)
  for(let b of g.bikes){
@@ -961,6 +989,7 @@ function render(t){
  streak.visible=Math.cos(garageYaw)>.8
  
  }
+ if(playing)props.update(t,camera)
  camera.updateMatrixWorld()
  backdrop.update(camera,playing?Math.atan2(-camera.matrixWorld.elements[8],camera.matrixWorld.elements[10]):0,t,playing,presets[tier][3])
  renderer.render(scene,camera)

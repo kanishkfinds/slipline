@@ -4,7 +4,7 @@
 
 Cut off other riders with your light trail, jump their walls and drift through tight turns. Select **Play** to start. Adjust the rules just above Quick play.
 
-![Neon Metropolis](docs/after.jpg)
+![Black chassis and luminous cyan trim in Neon Metropolis](docs/night-rider.jpg)
 
 Open [index.html](index.html) in a WebGL 2 browser to play offline. For a local server with the optional WebGPU garage, run these commands with Node 22 and visit [localhost](http://localhost:4173).
 
@@ -17,7 +17,7 @@ npm start
 
 **Settings** controls graphics, master volume, music, effects, bike lighting, steering sensitivity, reduced motion. Press **P** or choose Pause in solo play. After a solo round, **Replay** runs the recorded match with a moving camera. Drag for a manual angle. Escape returns to the menu. Multiplayer continues in real time.
 
-**Standard gamepad** uses the left stick or D-pad, RT for throttle, LT for stop, A for boost, B for brake, X for drift, Y for jump and LB for slow motion. On phones, use the on-screen buttons and drag the open track area to look around.
+**Standard gamepad** uses the left stick or D-pad, RT for throttle, LT for stop, A for boost, B for brake, X for drift, Y for Hop and LB for Zoned. On phones, use the on-screen buttons and drag the open track area to look around.
 
 ## Deployment
 
@@ -46,16 +46,18 @@ Click the mode button on the title screen to customize:
   - **Survival**: Five lives each; most lives left wins (KOs break ties).
   - **Knockout**: One life; last rider standing wins.
   - **First to Five**: Score 5 KOs first, or lead when time runs out.
-  - **Overdrive**: Endless boost, rapid slow-motion recharge, and 1-second jump cooldown.
+  - **Overdrive**: Arena beacons return in four seconds.
   - **Long Walls**: Light trails last 14 seconds instead of 7 seconds.
   - **Bounty**: The current leader carries a gold bounty; taking them down awards +2 KOs.
   - **Elimination**: Every 25 seconds the lowest-ranked rider is knocked out.
 
 ## Garage
 
-Use the arrows below the bike or the keyboard left and right arrows to choose a model. Drag the bike to rotate it. Phantom uses a cyan carbon shell, Inferno pairs orange accents with exposed hardware, Spectre combines white panels with violet trim, and Raven has crimson open hubs. Select Garage for a rotating inspection view. All four have the same handling for fair matches. The paint and pose follow your bike choice online, while light strips and trails use your slot color.
+Use the arrows below the bike or the keyboard left and right arrows to choose a model. Drag the bike to rotate it. Phantom uses a black carbon shell with cyan trim, Inferno pairs orange accents with exposed hardware, Spectre combines black panels with violet trim, and Raven has crimson open hubs. Select Garage for a rotating inspection view. All four have the same handling for fair matches. The paint and pose follow your bike choice online, while light strips and trails use your slot color.
 
 ## Riding
+
+![Boost, Hop and Zoned arena beacons](docs/pickups.jpg)
 
 Drag across the play area with a mouse or finger for a full 360° view. Drag up for a higher angle. Release to return behind the bike. Hold Q to look back. C cycles through three chase distances and resets zoom.
 
@@ -64,8 +66,10 @@ Every round starts in a close third-person chase view. Press M or tap the map to
 The default chase view follows the bike through a turn with a delayed bank. Tap to change lines, hold to carve a wider arc at speed, and brake before tighter bends. Boost pulls the camera back and opens the field of view.
 
 - Steer with A/D or arrows. W accelerates. S or Down brakes to a rolling 32 km/h for tight turns. Hold Ctrl + A to drift left or Ctrl + D to drift right with fiery tire sparks and steam. Releasing a drift leaves boost under manual control. Hold B to stop completely and trigger a stall explosion. On touch screens use Drift, Brake and Stop.
-- Shift boosts. Space jumps. E slows the whole arena for 2.6 seconds with a 17-second cooldown. Touch controls appear on coarse pointers.
-- Gold diamonds refill boost, mint resets jump and purple resets slow motion. Diamonds return after 12 simulation seconds.
+- Riders start empty. Drive through a glowing beacon to store one charge of that type. Crashing clears your inventory. Normal beacons return after 12 simulation seconds.
+- **Boost** (gold bolt, Shift) gives three seconds of acceleration. Braking cancels it.
+- **Hop** (mint arrow, Space) lifts the bike over energy walls. Tires follow the road through ramp crests until you activate Hop.
+- **Zoned** (violet hourglass, E) slows the whole arena to half speed for five seconds. Another charge cannot extend it while active.
 - Escape exits. The speaker toggles synthesized sound. The engine, air rush, tire scrub, landings and passing rivals react to speed and movement.
 - Trails last seven seconds. Your own becomes dangerous after 0.45 seconds. A respawn gives two seconds of trail protection. The perimeter, walls and stalls remain lethal.
 - Timed mode awards one KO per rival caught in your trail. Highest score after three minutes wins. Survival gives five lives. The last rider wins, or the rider with the most remaining lives at timeout. KOs break ties.
@@ -74,7 +78,7 @@ The default chase view follows the bike through a turn with a delayed bank. Tap 
 
 | Location | Route |
 | --- | --- |
-| Pacific Dusk | A twilight dockyard with cargo lanes and launch ramps |
+| Pacific Dusk | A twilight dockyard with cargo lanes and banked ramps |
 | Blacksite | Banked test facility with overhead trusses and moving hazard bands |
 | Cherrywood Japan | Torii gates and cherry groves around rolling hills |
 | Cyberpunk Beijing | A rain-slick bowl with four exits |

@@ -1,3 +1,4 @@
+import {available,powerMask} from './powers.js'
 import {settings} from './rules.js'
 import {ride,brakeDeceleration} from './handling.js'
 import {blocked,pickups} from './maps.js'
@@ -13,14 +14,21 @@ export const edge=450,step=1/60
   a+=.13
   if(i%22===21)r=195+(i%5)*32
   }
-  return {map,compression:0,grade:0,zone:0,empty:false,brake:0,hard:false,pressure:0,roll:0,rollRate:0,pitch:0,yaw:0,slip:0,drift:0,driftDir:0,driftCharge:0,reason:'',out:false,elimOrder:0,keys:0,think:0,id,x:-Math.sin(a)*r,z:Math.cos(a)*r,a:a+.13,v:32,turn:0,energy:1,boost:false,air:0,vy:0,cool:0,shield:2,dead:0,score,deaths,trail:[]}
+  return {map,compression:0,grade:0,held:0,queued:0,hop:false,zoned:false,brake:0,hard:false,pressure:0,roll:0,rollRate:0,pitch:0,yaw:0,slip:0,drift:0,driftDir:0,driftCharge:0,reason:'',out:false,elimOrder:0,keys:0,think:0,id,x:-Math.sin(a)*r,z:Math.cos(a)*r,a:a+.13,v:32,turn:0,energy:0,boost:false,air:0,vy:0,shield:2,dead:0,score,deaths,trail:[]}
  }
  export function game(map=0,lives=0,options={},humans=1){
   const rules=settings(lives?{...options,mode:lives===1?'knockout':'survival'}:options,humans)
   const count=humans+rules.bots
   const bikes=[]
   for(let i=0;i<count;i++)bikes.push({...spawn(i,0,0,map,bikes,count),kind:i%4})
-  return {map,...rules,items:pickups(map),slow:0,phase:0,elim:rules.mode==='elim'?25:0,elimCount:0,bountyId:-1,time:rules.duration,bikes}
+  // A visible first target in each clear starting lane, equally accessible.
+  const items=pickups(map)
+  for(const b of bikes){
+   const x=b.x+Math.sin(b.a)*48,z=b.z-Math.cos(b.a)*48
+   if(!blocked(map,x,z,5)&&!items.some(q=>Math.hypot(q.x-x,q.z-z)<12))
+    items.push({x,z,type:0,cd:0})
+  }
+  return {map,...rules,items,slow:0,phase:0,elim:rules.mode==='elim'?25:0,elimCount:0,bountyId:-1,time:rules.duration,bikes}
  }
  export const move=ride
  function updateBounty(g){
@@ -61,6 +69,15 @@ export const edge=450,step=1/60
    // Evasive bots veer slightly wide instead of diving into close-quarters trails.
    to+=(Math.sin(to-p.a)>=0?1:-1)*.45
   }
+  // Divert to useful pickups in the forward field without ignoring walls.
+  let closest=style===1?38:68
+  for(const item of g.items){
+   if(item.cd||available(p,item.type))continue
+   const dx=item.x-p.x,dz=item.z-p.z,d=Math.hypot(dx,dz)
+   if(d<closest&&dx*Math.sin(p.a)-dz*Math.cos(p.a)>d*.78){
+    closest=d;to=Math.atan2(dx,-dz)
+   }
+  }
   if(roll(g)<.008)p.bias=(roll(g)-.5)*1.9
   let diff=to+(p.bias||0)*(best<158?.08:r>310?.25:1)+.15*Math.sin(g.time+p.id)-p.a
   let s=Math.sin(p.a),c=Math.cos(p.a),danger=false,trailSide=0
@@ -71,7 +88,7 @@ export const edge=450,step=1/60
   }
   // A boost can take more than 80 metres to brake. Probe the approach
   // at intervals short enough to catch narrow walls before committing.
-  // Solar crests can take the tires off the road before a turn.
+  // Allow more clearance through the narrow Solar chicanes.
   const horizon=(g.map===2?85:18)+p.v*.36+p.v*p.v/(2*brakeDeceleration)
   function obstructed(x,z){
    return Math.max(Math.abs(x),Math.abs(z))>edge-9||blocked(g.map,x,z,5)
@@ -92,20 +109,22 @@ export const edge=450,step=1/60
   let steer=Math.abs(Math.sin(diff))<.055&&Math.cos(diff)>0?0:Math.sin(diff)>0?2:1
   let jump=0
   if(danger){
-   if(p.cool<=0&&p.air===0)jump=16
+   if(p.hop&&p.air===0)jump=16
    else steer=trailSide>0?2:1
   }
-  const boostThreshold=[.82,.5,.25,.12][lvl]*(style===1?.65:style===2?1.25:1)
-  const wantBoost=(r>160||best<62)&&p.energy>boostThreshold&&free>horizon+22&&(!danger||jump>0)
+  const wantBoost=(r>160||best<62)&&p.energy===1&&free>horizon+22&&(!danger||jump>0)
   const wantGas=!danger&&Math.abs(Math.sin(diff))<.42&&lvl>=(style===1?0:1)
   const wantDrift=lvl>=2&&!danger&&steer>0&&p.v>24&&Math.abs(Math.sin(diff))>.62
-  return steer|jump|(wantBoost?4:0)|(wantGas?32:0)|(wantDrift?256:0)
+  return steer|jump|(p.zoned&&danger&&!jump&&!g.slow?64:0)|(wantBoost?4:0)|(wantGas?32:0)|(wantDrift?256:0)
  }
  export function tick(g,inputs){
   if(g.time<=0)return
   if(g.slow>0){
-   g.slow=Math.max(0,g.slow-step)
-   if(++g.phase%2)return
+   g.slow=Math.max(0,Math.round(g.slow*60)-1)/60
+   if(++g.phase%2){
+    for(const p of g.bikes)if(!p.dead)p.queued|=inputs[p.id]&powerMask
+    return
+   }
   }
   for(const item of g.items)item.cd=Math.max(0,item.cd-step)
   g.time=Math.max(0,g.time-step)
@@ -127,15 +146,15 @@ export const edge=450,step=1/60
    if(p.out)continue
    if(p.dead>0){p.dead-=step;if(p.dead<=0)Object.assign(p,spawn(p.id,p.score,p.deaths,g.map,g.bikes,g.bikes.length));continue}
    if(inputs[p.id]==null&&(!p.think||--p.think<=0)){p.keys=bot(p,g);p.think=[12,6,3,2][Math.min(3,g.level|0)]}
-   p.keys=inputs[p.id]??p.keys
-   if((p.keys&64)&&!p.zone&&!g.slow){g.slow=2.6;p.zone=17}
+   p.keys=(inputs[p.id]??p.keys)|p.queued
+   p.queued=0
+   if((p.keys&64)&&!(p.held&64)&&p.zoned&&!g.slow){g.slow=5;g.phase=0;p.zoned=false}
    move(p,p.keys,step)
-   if(g.mode==='rush'){p.energy=1;p.empty=false;if(p.cool>1)p.cool=1;p.zone=Math.max(0,p.zone-step*1.5)}
-   for(let item of g.items)if(!item.cd&&(p.x-item.x)**2+(p.z-item.z)**2<28){
-    item.cd=12;p.pick=(p.pick||0)+1;p.reward=item.type
-    if(!item.type){p.energy=1;p.empty=false}
-    if(item.type===1)p.cool=0
-    if(item.type===2)p.zone=0
+   for(const item of g.items)if(!item.cd&&!available(p,item.type)&&(p.x-item.x)**2+(p.z-item.z)**2<28){
+    item.cd=g.mode==='rush'?4:12;p.pick=(p.pick||0)+1;p.reward=item.type
+    if(item.type===0)p.energy=1
+    else if(item.type===1)p.hop=true
+    else p.zoned=true
    }
    const t=p.trail
    while(t.length&&t[0][2]-g.time>trailLife)t.shift()
@@ -174,7 +193,7 @@ export const edge=450,step=1/60
   for(const [p,hit] of impacts){
    p.reason||=hit===p?'OWN TRAIL':'TRAIL HIT'
    if(hit!==p)hit.score+=g.mode==='bounty'&&p.id===g.bountyId?2:1
-   p.dead=1.6;p.deaths++;p.out=!!g.lives&&p.deaths>=g.lives;p.trail=[];p.boost=false
+   p.energy=0;p.hop=p.zoned=false;p.dead=1.6;p.deaths++;p.out=!!g.lives&&p.deaths>=g.lives;p.trail=[];p.boost=false
    if(p.out&&!p.elimOrder)p.elimOrder=++g.elimCount
   }
   updateBounty(g)

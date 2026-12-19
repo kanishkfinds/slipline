@@ -16,7 +16,6 @@ export function ride(p,k,dt){
   if(!p.driftDir&&steer)p.driftDir=steer
   if(p.driftDir&&grounded){
    p.driftCharge=Math.min(1,p.driftCharge+dt*(.65+.35*(steer===p.driftDir?1:0)))
-   p.energy=clamp(p.energy+dt*.1,0,1)
   }
  }else{
   p.driftDir=0;p.driftCharge=0
@@ -29,12 +28,15 @@ export function ride(p,k,dt){
  p.brake=braking?p.brake+dt:0
  p.hard=hard
  p.pressure+=((braking?1:0)-p.pressure)*ease(braking?15:22,dt)
- p.zone=Math.max(0,p.zone-dt)
- const manualBoost=!braking&&!!(k&4)&&p.energy>0&&!p.empty
- p.boost=manualBoost
- p.energy=clamp(p.energy+dt*(manualBoost?-.34:.115),0,1)
- if(!p.energy)p.empty=true
- if(p.energy>.22)p.empty=false
+ // A pickup arms one press. Holding a key across a pickup cannot spend it.
+ const pressed=k&~p.held
+ p.held=k
+ if(braking&&p.boost)p.energy=0
+ p.boost=!braking&&p.energy>0&&(p.boost||!!(pressed&4))
+ if(p.boost){
+  p.energy=Math.max(0,p.energy-dt/3)
+  if(p.energy<1e-8)p.energy=0
+ }
  const v=p.v
  const base=ground(p.map,p.x,p.z)
  const slope=(ground(p.map,p.x+Math.sin(p.a),p.z-Math.cos(p.a))-base)
@@ -84,22 +86,28 @@ export function ride(p,k,dt){
  p.z-=Math.cos(bearing)*(v+p.v)*.5*dt
  const floor=ground(p.map,p.x,p.z)
  const rise=(floor-base)/dt
- if((k&16)&&grounded&&p.cool<=0){p.vy=8.7+Math.min(6,Math.max(0,rise));p.cool=3}
- else if(grounded){
-   // Launch at a convex crest instead of gluing the tires to a falling deck.
-   p.vy=p.grade>1.2&&rise<p.grade-gravity*dt?Math.min(15,p.grade):rise
+ // Suspension follows the surface through convex crests. Only a collected
+ // Hop separates the tires from it, with a bounded arc relative to the deck.
+ p.compression*=Math.exp(-dt*8)
+ if(grounded){
+  p.vy=0
+  if((pressed&16)&&p.hop){
+   p.hop=false
+   p.vy=9
+  }else{
+   p.compression=Math.max(p.compression,clamp((rise-p.grade)/12,0,.38))
+  }
  }
- p.air=Math.max(0,p.air+(p.vy-rise)*dt-.5*gravity*dt*dt)
- // Dissipate the normal component on touchdown. Preserve forward momentum.
- p.compression=(p.compression||0)*Math.exp(-dt*8)
- if(!grounded&&!p.air){
-   const impact=clamp((rise-p.vy)/32,0,1)
-   p.compression=impact
-   p.v*=1-.085*impact*impact
+ if(p.vy||!grounded){
+  p.air=Math.max(0,p.air+p.vy*dt-.5*gravity*dt*dt)
+  p.vy-=gravity*dt
+  if(!p.air){
+   p.compression=clamp(-p.vy/12,0,1)
+   p.vy=0
+  }
  }
- p.vy=p.air?Math.max(-30,p.vy-gravity*dt):0
- p.grade=grounded?rise:0
- p.cool=Math.max(0,p.cool-dt);p.shield=Math.max(0,p.shield-dt)
+ p.grade=rise
+ p.shield=Math.max(0,p.shield-dt)
 }
 
 // The boom follows the line of travel. A separate damped pivot coasts

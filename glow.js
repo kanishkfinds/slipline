@@ -35,7 +35,7 @@ export function bikeBloom(renderer){
  const height=Math.min(340,Math.round(canvas.height*.44)),width=Math.round(height*canvas.width/canvas.height)
  mask.setSize(width,height);blur.setSize(width,height)
  h.uniforms.delta.value.set(1.24/width,0);v.uniforms.delta.value.set(0,1.24/height)
- v.uniforms.power.value=showroom?1.41:1.32
+ v.uniforms.power.value=showroom?1.82:1.75
  m.traverse(o=>{
  if(o.isSprite||o.material?.transparent){previous.set(o,o.material);o.material=skip}
  else if(o.isMesh&&(o.material.isMeshPhongMaterial||o.material.isMeshStandardMaterial)){previous.set(o,o.material);o.material=dark}

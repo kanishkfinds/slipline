@@ -189,6 +189,35 @@ body:not(.menu) #sound{position:absolute;left:0}
  #hud:has(#fppTip:not([hidden])) #score,#hud:has(#fppTip:not([hidden])) #speed{bottom:26dvh}
 }
 @media(pointer:coarse) and (max-height:480px){#touch button{height:44px}#touch{bottom:max(1.5%,env(safe-area-inset-bottom))}}
+#inventory{position:absolute;top:calc(6% + 34px);left:50%;transform:translateX(-50%);display:flex;gap:5px;white-space:nowrap}
+#inventory div{display:flex;align-items:center;gap:5px;border:1px solid #ffffff30;background:#070d20cf;border-radius:5px;color:#a6afc0;font:13px body;padding:5px 8px}
+#inventory svg{width:16px;height:16px;fill:var(--light);stroke:none;opacity:.72}
+#inventory small{font:11px body;color:#fafaff;opacity:.65}
+#inventory .ready,#touch button.ready{border-color:var(--light);color:var(--light);background:#080d20ee;box-shadow:0 0 12px color-mix(in srgb,var(--light) 40%,transparent)}
+#inventory .ready svg,#inventory .ready small{opacity:1;filter:drop-shadow(0 0 4px var(--light))}
+#inventory .using{background:var(--light);color:#080818}
+#inventory .using svg{fill:#080818}
+#hud #power{top:calc(6% + 69px);text-shadow:0 2px 4px #000}
+#hud #look{top:calc(6% + 88px)}
+#hud.finished #inventory{display:none}
+#hud.slow #power{color:#eedaff;letter-spacing:2px}
+#fuel{color:#ffbe24;font-size:.8em}
+#touch button[data-k="64"]:not(.ready),#touch button[data-k="16"]:not(.ready),#touch button[data-k="4"]:not(.ready){color:#abb5c9;border-color:#ffffff38}
+@media(pointer:coarse){#inventory small{display:none}}
+@media(max-height:540px),(max-width:700px){
+ #hud #clock{font-size:19px;top:4%}
+ #inventory{top:calc(4% + 24px);gap:3px}
+ #inventory div{font-size:11px;padding:3px 5px;gap:3px}
+ #inventory svg{width:12px;height:12px}
+ #hud #power{top:calc(4% + 48px);font-size:11px}
+ #hud #look{top:calc(4% + 65px)}
+}
+@media(max-width:620px) and (orientation:portrait){
+ #hud #clock{top:10%}
+ #inventory{top:calc(10% + 26px)}
+ #hud #power{top:calc(10% + 51px)}
+ #hud #look{top:calc(10% + 68px)}
+}
 </style>
 <canvas hidden id="studio"></canvas><button hidden id="backBay">Back to grid</button>
 <canvas id="world"></canvas>
@@ -208,9 +237,9 @@ body:not(.menu) #sound{position:absolute;left:0}
 <div id="mixers"></div>
 <label><input id="reduce" type="checkbox"> Reduce camera motion</label>
 <details><summary>Controls</summary>
-<p>Steer A/D · Throttle W · Brake S · Stop B · Boost Shift · Jump Space · Slow time E · Drift Ctrl + turn.</p>
+<p>Steer A/D · Throttle W · Brake S · Stop B · Collect a beacon first, then press Shift for Boost, Space for Hop or E for five seconds of Zoned · Drift Ctrl + turn.</p>
 <p>Drag to look · Scroll to zoom · First person F · Map M · View C · Rear Q · Pause P (solo)</p>
-<p>Gamepad — left stick or D-pad to steer, RT throttle, LT stop, A boost, B brake, X drift, Y jump, LB slow time.</p>
+<p>Gamepad — left stick or D-pad to steer, RT throttle, LT stop, A boost, B brake, X drift, Y Hop, LB Zoned.</p>
 </details><button class="primary" id="done">Done</button>
 </form></dialog>
 <dialog id="options">
@@ -233,6 +262,6 @@ body:not(.menu) #sound{position:absolute;left:0}
  <button id="cancel">Leave room</button>
 </dialog>
 <canvas id="layout" width="240" height="240" aria-label="Arena plan"></canvas><div id="garage"><button id="leftBike" aria-label="Previous bike"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><div aria-live="polite"><div id="bikeName"></div><small id="className"></small></div><button id="rightBike" aria-label="Next bike"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button></div><footer><div><kbd>A</kbd> <kbd>D</kbd> Steer</div><div><kbd>Ctrl</kbd> Drift</div><div><kbd>Shift</kbd> Boost</div><div><kbd>Space</kbd> Jump</div><div><kbd>P</kbd> Pause</div><div>Drag to rotate　 /　 Scroll to zoom in a race</div></footer>
-<section id="hud" hidden><div id="rush" hidden></div><div id="power"></div><div id="look" hidden></div><div id="clock"></div><div id="score"><canvas id="radar" aria-label="Toggle map size (M)" width="560" height="560"></canvas><div id="stats"></div></div><div id="speed"><b></b> KM/H<div id="charge"></div><span>BOOST</span>　<small id="jump"></small></div><div id="message"></div><div id="fppTip" hidden><strong>CAMERA &amp; MAP</strong><div class="desktopHelp">Scroll or use <kbd>+</kbd><kbd>−</kbd> to zoom in or out<br><kbd>F</kbd> First person (FPP)　 <kbd>M</kbd> Expand / shrink map</div><div class="touchHelp">+ / − Zoom in or out · F First person · M Map<br>Max zoom for FPP · Tap map to resize</div></div><div id="finish" hidden><div id="board"></div><div id="actions"><button id="again">Rematch</button><button id="replay">Replay</button><button id="toMenu">Menu</button></div></div></section>
-<div id="touch" hidden><button data-k="1">◀</button><button data-k="2">▶</button><button data-k="256">Drift</button><button data-k="8">Brake</button><button data-k="128">Stop</button><button data-k="64">Slow</button><button data-k="16">Jump</button><button data-k="4">Boost</button></div>
+<section id="hud" hidden><div id="rush" hidden></div><div id="inventory"></div><div id="power"></div><div id="look" hidden></div><div id="clock"></div><div id="score"><canvas id="radar" aria-label="Toggle map size (M)" width="560" height="560"></canvas><div id="stats"></div></div><div id="speed"><b></b> KM/H<div id="charge"></div><span id="fuel"></span>　<small id="jump"></small></div><div id="message"></div><div id="fppTip" hidden><strong>CAMERA &amp; MAP</strong><div class="desktopHelp">Scroll or use <kbd>+</kbd><kbd>−</kbd> to zoom in or out<br><kbd>F</kbd> First person (FPP)　 <kbd>M</kbd> Expand / shrink map</div><div class="touchHelp">+ / − Zoom in or out · F First person · M Map<br>Max zoom for FPP · Tap map to resize</div></div><div id="finish" hidden><div id="board"></div><div id="actions"><button id="again">Rematch</button><button id="replay">Replay</button><button id="toMenu">Menu</button></div></div></section>
+<div id="touch" hidden><button data-k="1">◀</button><button data-k="2">▶</button><button data-k="256">Drift</button><button data-k="8">Brake</button><button data-k="128">Stop</button><button data-k="64">Zoned</button><button data-k="16">Hop</button><button data-k="4">Boost</button></div>
 <script>/*game*/</script></html>

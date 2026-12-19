@@ -30,10 +30,12 @@ export function racer(color,detail=true,kind=0,uniforms){
  const group=new T.Group(),parts=new Map(),N=detail?40:12
  const vector=kind===0,sport=kind===1,classic=kind===2,ring=kind===3
  const lit=(c,specular=0x494755,shininess=52)=>detail?new T.MeshStandardMaterial({color:c,metalness:shininess<35?.08:.48,roughness:Math.max(.15,.87-shininess*.007)}):new T.MeshPhongMaterial({color:c,shininess,specular})
- const glow=c=>new T.MeshBasicMaterial({color:c})
- const shell=lit(vector?0x090911:0x171929,vector?0x332d36:0x494755),rubber=lit(0x0b0b11,0x191921,20),armor=lit(vector?0x19191f:0x35374a),glass=lit(0x101322,0xbad0eb,95),line=glow(color),ice=glow(0xeaffff),red=glow(0xff254c)
- const chrome=lit(0x9ea2af,0xddddff,70),paint=lit([0x111925,0x35323a,0xe7eef7,0x0b0c12][kind]),gold=lit(0xbc792f,0xffdc90)
- const suit=lit(classic?0x38374b:vector?0x090910:0x151722,0x383647,29)
+ const glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false})
+ const shell=lit(0x010103,0x191921),rubber=lit(0x030305,0x111118,20)
+ const armor=lit(0x050507,0x25252d),glass=lit(0x020206,0x8e97b9,95)
+ const line=glow(color),ice=glow(0xeaffff),red=glow(0xff1235)
+ const chrome=lit(0x191a20,0x888ba2,70),paint=lit(0x010102),gold=lit(0x09090c)
+ const suit=lit(0x010102,0x16161c,29)
  if(detail){
   chrome.metalness=.86;chrome.roughness=.24;glass.metalness=.76
   paint.roughness=ring?.69:.24
@@ -87,9 +89,10 @@ export function racer(color,detail=true,kind=0,uniforms){
  let w=(x<0?.218:.149)*(classic?.72:sport?1.09:1)
  let r=classic?.424:.478
  if(classic||sport){
+ for(const side of [-1,1])hoop(line,[x,r,side*w*.34],r-.016,.01)
  hoop(rubber,[x,r,0],r-w*.79,w*.79)
  hoop(shell,[x,r,0],r-w*1.37,.042)
- for(let s of [-1,1])hoop(classic?chrome:line,[x,r,s*w*.61],r-w*1.46,.012)
+ for(let s of [-1,1])hoop(line,[x,r,s*w*.68],r-w*1.46,.021)
  disc(armor,[x,r,0],.091,w*1.7)
  for(let j=0,n=detail?(classic?32:10):8;j<n;j++){
  let a=j/n*Math.PI*2
@@ -242,7 +245,7 @@ export function racer(color,detail=true,kind=0,uniforms){
  oval(rubber,foot,.092,.096,.091)
  oval(shell,p(foot[0]+.097,foot[1]-.044,.329),.175,.074,.096,-.148)
  disc(paint,[knee[0],knee[1],s*.45],.069,.016,12)
- stripe(line,.008,p(-.532,1.14,.246),p(-.347,1.085,.327),p(.039,knee[1]+.05,.454),p(-.041,knee[1]-.09,.441),p(foot[0],foot[1]+.018,.404))
+ stripe(line,.014,p(-.532,1.14,.246),p(-.347,1.085,.327),p(.039,knee[1]+.05,.454),p(-.041,knee[1]-.09,.441),p(foot[0],foot[1]+.018,.404))
  }
  finish(group)
  // Upper body tilts about the hip. Vary the riding triangle by chassis type.
@@ -268,7 +271,7 @@ export function racer(color,detail=true,kind=0,uniforms){
  const shoulder=p(.016,.558,.223),elbow=classic?[-.017,1.366,.399*s]:vector?[.303,1.173,.344*s]:[.192,1.19,.414*s],hand=classic?[.349,1.27,.367*s]:[.603,1.099,.326*s]
  bar(suit,shoulder,elbow,.1,.073);oval(shell,shoulder,.121,.128,.105,-.58)
  oval(armor,p(-.025,.573,.286),.113,.115,.061,-.53)
- oval(vector?line:paint,p(-.033,.589,.337),vector?.052:.078,vector?.073:.076,.026,-.53)
+ oval(line,p(-.033,.589,.337),vector?.052:.078,vector?.073:.076,.026,-.53)
  if(vector){
  stripe(line,.006,p(-.158,.088,.13),p(-.117,.209,.146),p(-.094,.404,.204),p(-.096,.526,.246))
  oval(line,p(-.132,.528,.18),.04,.027,.023,-lean)
@@ -286,20 +289,25 @@ export function racer(color,detail=true,kind=0,uniforms){
  bar(line,[hand[0]-.07,hand[1]+.062,hand[2]-.038],[hand[0]-.07,hand[1]+.062,hand[2]+.038],.006)
  }
  bar(armor,[elbow[0],elbow[1]+.012,elbow[2]*1.12],[hand[0]-.081,hand[1]+.031,hand[2]*1.14],.047,.034)
- stripe(line,vector?.006:.009,p(-.124,.589,.257),p(-.09,.487,.316),[elbow[0]-.062,elbow[1]+.014,elbow[2]*1.175],[hand[0]-.076,hand[1]+.034,hand[2]*1.22])
- stripe(line,vector?.008:.011,p(-.155,.123,.072),p(-.166,.284,.098),p(-.166,.508,.128),p(-.126,.615,.176),p(-.061,.644,.256))
+ stripe(line,.014,p(-.124,.589,.257),p(-.09,.487,.316),[elbow[0]-.062,elbow[1]+.014,elbow[2]*1.175],[hand[0]-.076,hand[1]+.034,hand[2]*1.22])
+ stripe(line,.015,p(-.155,.123,.072),p(-.166,.284,.098),p(-.166,.508,.128),p(-.126,.615,.176),p(-.061,.644,.256))
  stripe(vector?line:ice,.005,p(-.175,.277,.085),p(-.169,.51,.117))
  }
  if(detail){
  for(const side of [-1,1]){
   // Articulated shoulder plates and reflective piping over the back protector.
-  stripe(line,.006,pt(-.15,.18,.091*side),pt(-.201,.42,.096*side),pt(-.167,.562,.154*side))
+  stripe(line,.012,pt(-.15,.18,.091*side),pt(-.201,.42,.096*side),pt(-.167,.562,.154*side))
   for(let j=0;j<3;j++){
    const h=.34+.064*j
    stripe(armor,.012,pt(-.209,h,side*.019),pt(-.197,h+.026,side*.102))
   }
  }
  oval(rubber,pt(0,.661,0),.134,.047,.147,-lean)
+ }
+ // A luminous chevron across the back stays readable in chase view.
+ for(const side of [-1,1]){
+  stripe(line,.017,pt(-.205,.53,.145*side),pt(-.218,.44,.062*side),pt(-.214,.41,0))
+  stripe(line,.011,pt(-.217,.34,.06*side),pt(-.204,.26,0))
  }
  const upper=new T.Group(),helmet=new T.Group()
  if(detail)for(const side of [-1,1]){
@@ -319,7 +327,7 @@ export function racer(color,detail=true,kind=0,uniforms){
  oval(armor,head(-.045,.113,0),.186,.106,.168,-.16)
  oval(shell,head(-.14,.086,0),.119,.035,.154,-.15)
  oval(rubber,head(-.187,-.037,0),.053,.072,.133,.3)
- stripe(line,.006,head(-.222,.065,0),head(-.161,.163,0),head(-.054,.222,0),head(.062,.21,0))
+ stripe(line,.011,head(-.222,.065,0),head(-.161,.163,0),head(-.054,.222,0),head(.062,.21,0))
  
  oval(line,head(-.195,.028,0),.035,.026,.113)
  for(let s of [-1,1]){
@@ -329,7 +337,7 @@ export function racer(color,detail=true,kind=0,uniforms){
  disc(rubber,head(-.035,-.02,s*.218),.017,.005,16)
  stripe(paint,.011,head(-.226,-.008,.065*s),head(-.162,-.038,.148*s),head(-.093,-.056,.18*s))
  stripe(paint,.009,head(-.15,.142,.078*s),head(-.04,.196,.091*s),head(.106,.143,.106*s))
- stripe(line,vector?.004:.008,head(-.214,.052,.054*s),head(-.121,.06,.166*s),head(.059,.052,.197*s),head(.191,.035,.151*s),head(.244,.012,.04*s))
+ stripe(line,.012,head(-.214,.052,.054*s),head(-.121,.06,.166*s),head(.059,.052,.197*s),head(.191,.035,.151*s),head(.244,.012,.04*s))
  stripe(ice,.007,head(.073,.104,.149*s),head(.215,.074,.08*s))
  }
  if(detail){
@@ -351,7 +359,7 @@ export function racer(color,detail=true,kind=0,uniforms){
    w.position.y=(classic?.424:.478)+landing*.046+.025*(front?brake:Number(boost))
   }
   red.color.setRGB(1,brake*.45+.015,brake*.25+.028)
-  line.color.set(color).multiplyScalar(boost?1.6:1)
+  line.color.set(color).multiplyScalar(boost?2.6:1.48)
   const dt=Math.min(.1,Math.max(0,(t-(group.userData.last??t))/1000))
   group.userData.last=t
   const k=1-Math.exp(-dt*10)
@@ -376,7 +384,7 @@ export function distantRacer(color){
  new T.BoxGeometry(.86,.4,.48).rotateZ(.52).translate(-.11,1.32,0),
  new T.IcosahedronGeometry(.245).translate(.34,1.64,0))
  lit.push(new T.BoxGeometry(1.87,.115,.57).translate(-.21,1,0))
- group.add(new T.Mesh(mergeGeometries(solid.map(g=>g.index?g.toNonIndexed():g)),new T.MeshBasicMaterial({color:0x121222})),
+ group.add(new T.Mesh(mergeGeometries(solid.map(g=>g.index?g.toNonIndexed():g)),new T.MeshBasicMaterial({color:0x030307})),
  new T.Mesh(mergeGeometries(lit),new T.MeshBasicMaterial({color})))
  return group
 }

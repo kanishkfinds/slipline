@@ -3,7 +3,7 @@ export const modes={
  survival:['Survival','Five lives each. Most lives left wins. KOs break ties.'],
  knockout:['Knockout','One life. Be the last rider on the track.'],
  sprint:['First to five','Score five KOs or lead when time runs out.'],
- rush:['Overdrive','Endless boost and quick jumps. Most KOs wins.'],
+ rush:['Overdrive','Pickups return every four seconds. Most KOs wins.'],
  maze:['Long walls','Light trails last 14 seconds. Seal off lanes and trap rivals.'],
  bounty:['Bounty','Taking down the current leader awards +2 KOs.'],
  elim:['Elimination','Every 25 seconds the lowest-ranked rider is knocked out.']
