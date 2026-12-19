@@ -230,11 +230,11 @@ document.addEventListener('pointerlockchange',()=>{
 })
 document.addEventListener('mousemove',e=>{
  if(locked()&&orbit.pointer===mouseLook)
-  orbit.move(mouseLook,orbit.lastX+e.movementX,orbit.lastY+e.movementY,innerWidth,innerHeight)
+  orbit.move(mouseLook,orbit.lastX+e.movementX,orbit.lastY+e.movementY,innerWidth,innerHeight,!first)
 })
 canvas.onpointerdown=e=>{
  if(e.button!==0||orbit.pointer!==null)return
- if(playing)orbit.start(e.pointerId,e.clientX,e.clientY,drawRig.heading??rig.heading)
+ if(playing)orbit.start(e.pointerId,e.clientX,e.clientY,first?watched().a:drawRig.heading??rig.heading)
  else drag=e.clientX
  canvas.setPointerCapture(e.pointerId)
  if(e.pointerType==='mouse'&&canLook()&&canvas.requestPointerLock){
@@ -243,7 +243,7 @@ canvas.onpointerdown=e=>{
  }
 }
 canvas.onpointermove=e=>{
- if(playing)orbit.move(e.pointerId,e.clientX,e.clientY,innerWidth,innerHeight)
+ if(playing)orbit.move(e.pointerId,e.clientX,e.clientY,innerWidth,innerHeight,e.pointerType==='mouse'&&!first)
  if(drag!==null&&!playing){garageYaw+=(e.clientX-drag)*.009;drag=e.clientX}
 }
 canvas.onlostpointercapture=e=>{drag=null;orbit.release(e.pointerId)}

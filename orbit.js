@@ -18,9 +18,11 @@ export class Orbit {
   this.lastX=x;this.lastY=y
   this.goal=heading+this.yaw;this.tilt=this.pitch
  }
- move(id,x,y,w,h){
+ // In chase view the camera sits behind the aim vector. Moving the
+ // camera left around the rider therefore requires positive yaw.
+ move(id,x,y,w,h,mouseOrbit=false){
   if(this.pointer!==id)return
-  this.goal+=(x-this.lastX)*Math.PI*2/(w*.78)
+  this.goal+=(mouseOrbit?this.lastX-x:x-this.lastX)*Math.PI*2/(w*.78)
   this.tilt=clamp(this.tilt+(this.lastY-y)*2/h,-.22,.83)
   this.lastX=x;this.lastY=y
  }
