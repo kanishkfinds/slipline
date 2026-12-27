@@ -658,7 +658,7 @@ function sync(data){
  Object.assign(p,b)
  })
 }
-const codes={KeyZ:512,KeyX:1024,KeyE:64,KeyA:1,ArrowLeft:1,KeyD:2,ArrowRight:2,ShiftLeft:4,ShiftRight:4,KeyS:8,ArrowDown:8,Space:16,KeyW:32,ArrowUp:32,ControlLeft:256,ControlRight:256}
+const codes={KeyZ:512,KeyX:1024,KeyE:64,KeyA:1,ArrowLeft:1,KeyD:2,ArrowRight:2,KeyC:4,KeyS:8,ArrowDown:8,Space:16,KeyW:32,ArrowUp:32,ShiftLeft:256,ShiftRight:256}
 const steerTick=steering(),localTaps=new PowerLatch()
 let buttons=0,pad={mask:0,steer:0},touchDir=0,sensitivity=1
 function press(k,on){
@@ -690,7 +690,7 @@ onkeydown=e=>{
  if(e.code==='KeyH'&&!e.repeat)$('#hud').classList.toggle('minimal',hideInstruments=!hideInstruments)
  if(e.code==='KeyL'&&!e.repeat)highBeam=!highBeam
  if(e.code==='KeyQ')orbit.rear=true
- if(e.code==='KeyC'&&!e.repeat){view=(view+1)%3;requestedZoom=0}
+ if(e.code==='KeyV'&&!e.repeat){view=(view+1)%3;requestedZoom=0}
  if(e.code==='KeyM'&&!e.repeat)toggleMap()
  if(e.code==='KeyF'&&!e.repeat){
   if(requestedZoom>.95)requestedZoom=previousZoom
@@ -698,10 +698,10 @@ onkeydown=e=>{
  }
  if(e.code==='Equal'||e.code==='NumpadAdd')adjustZoom(.2)
  if(e.code==='Minus'||e.code==='NumpadSubtract')adjustZoom(-.2)
- if(e.ctrlKey&&!(keys&256))press(256,true)
+ if(e.code==='KeyC'&&(e.ctrlKey||e.metaKey))return
  if(codes[e.code]){e.preventDefault();if(!e.repeat)press(codes[e.code],true)}
 }
-onkeyup=e=>{if(e.code==='KeyQ')orbit.rear=false;if(codes[e.code])press(codes[e.code],false);if(!e.ctrlKey&&(keys&256))press(256,false)}
+onkeyup=e=>{if(e.code==='KeyQ')orbit.rear=false;if(codes[e.code])press(codes[e.code],false)}
 onblur=()=>{releaseMouse();pad=padInput(null);touchDir=0;press(2047,false);orbit.reset()}
 for(let b of document.querySelectorAll('[data-k]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);b.classList.add("active");if(+b.dataset.k<=2){touchDir=+b.dataset.k===1?-1:1;applyKeys(+b.dataset.k)}

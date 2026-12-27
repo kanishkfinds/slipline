@@ -1,6 +1,6 @@
 // Shared silhouettes for the floating beacons, HUD and touchscreen.
 export const powers=[
- {name:'Boost',color:'#ffbe24',key:'Shift',bit:4,path:'M15 1 3 14H10L8 23 21 9H14Z'},
+ {name:'Boost',color:'#ffbe24',key:'C',bit:4,path:'M15 1 3 14H10L8 23 21 9H14Z'},
  {name:'Hop',color:'#41ffbf',key:'Space',bit:16,path:'M2 12 12 2 22 12 18 15 14 11V18H10V11L6 15ZM3 20H21V23H3Z'},
  {name:'Zoned',color:'#c78bff',key:'E',bit:64,path:'M4 2H20V5H18V8L14 12 18 16V19H20V22H4V19H6V16L10 12 6 8V5H4ZM9 5V7L12 10 15 7V5ZM9 19H15L12 16Z'}
 ]
