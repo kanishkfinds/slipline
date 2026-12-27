@@ -7,6 +7,7 @@ const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
 const gravity=17.5
 // Speeds in m/s. Boost retains its original three-second power curve.
 const throttleSpeed=160/3.6
+export const boostSpeed=54.75 // m/s, 197.1 km/h
 const previousMass=1.25
 const mass=previousMass*1.25
 export const brakeDeceleration=34/mass
@@ -27,7 +28,7 @@ export function ride(p,k,dt,c=null){
  p.drift=drifting?p.driftDir:0
  const effTurn=drifting?p.driftDir*(.58+.44*(steer*p.driftDir)):steer
  const counter=effTurn*p.yaw<0
- p.turn+=(effTurn-p.turn)*ease(!effTurn?7:counter?17:11,dt)
+ p.turn+=(effTurn-p.turn)*ease(!effTurn?7:counter?20:13,dt)
  p.brake=braking?p.brake+dt:0
  p.hard=!c&&hard
  p.pressure+=((braking?1:0)-p.pressure)*ease(braking?15:22,dt)
@@ -57,7 +58,7 @@ export function ride(p,k,dt,c=null){
    }else{
      // Separate rolling drag from scrub under load. Releasing boost
      // leaves a coast phase rather than snapping back to cruise speed.
-     const cruise=p.boost?73:k&32?throttleSpeed:0
+     const cruise=p.boost?boostSpeed:k&32?throttleSpeed:0
      const drag=2.3+.0026*v*v
      const scrub=Math.abs(p.yaw)*v*(drifting?.03:.083+.29*Math.abs(p.slip))
      const drive=clamp((cruise-v)*(p.boost?3.6:2.5)+2.3+.0026*cruise*cruise,0,p.boost?83:20)
@@ -72,7 +73,7 @@ export function ride(p,k,dt,c=null){
    if(!braking)p.v-=gradeForce*dt*(p.boost||k&32?1:Math.min(1,v/8))
    if(!hard){
     // Allow excess boost speed to bleed off without snapping to the cap.
-    p.v=clamp(p.v,0,p.boost?73:Math.max(v,throttleSpeed))
+    p.v=clamp(p.v,0,p.boost?boostSpeed:Math.max(v,throttleSpeed))
    }
  }
  const accel=(p.v-v)/dt
@@ -88,7 +89,9 @@ export function ride(p,k,dt,c=null){
  p.roll+=p.rollRate*dt
  const load=clamp(p.roll/Math.max(.18,fullBank),-1,1)
  // At speed, extra momentum widens the line even after the rider has banked.
- const turnRate=limit*grip/(1+.125*clamp((p.v-12)/30,0,1))
+ // Increase heading response through fast bends without exaggerating lean.
+ const steeringGain=1+.2*clamp(p.v/30,0,1)
+ const turnRate=steeringGain*limit*grip/(1+.125*clamp((p.v-12)/30,0,1))
  const targetYaw=grounded?turnRate*(counter?.64*p.turn+.36*load:.33*p.turn+.67*load):0
  p.yaw+=(targetYaw-p.yaw)*ease(grounded?(counter?22:17):5,dt/mass)
  p.pitch+=(clamp(accel*.00135,-.065,.046)-p.pitch)*ease(10,dt)

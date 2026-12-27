@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {boostSpeed} from './handling.js'
 
 // Combine depth ink, small-scale occlusion, sun shafts and the print grade in one pass.
 export function illustration(renderer,scene,floor){
@@ -49,16 +50,18 @@ export function illustration(renderer,scene,floor){
     }
    }
    vec2 off=v-vec2(.5,.56);
-   float speed=rush*smoothstep(.19,.63,length(off))*smoothstep(.001,.004,z);
+   // Extend the streaks to peripheral scenery under boost. Keep the rider and sky clear.
+   float burst=smoothstep(.52,1.25,rush);
+   float speed=rush*smoothstep(.19,.63-.11*burst,length(off))*smoothstep(.001-.00083*burst,.004-.0028*burst,z);
    if(speed>.01){
     vec3 streak=vec3(0.);
     for(int i=1;i<=5;i++)streak+=readColor(v-off*float(i)*.013*speed);
     color=mix(color,streak*.2,speed*.8);
    }
    // Blend the sharpest stair steps before laying the ink down.
-   color+=lap*.048*smoothstep(.42,1.45,length(lap));
+   color+=lap*.048*smoothstep(.42,1.45,length(lap))*(1.-speed*.8);
    color*=1.-ao*.049;
-   color=mix(color,vec3(.009,.013,.022),ink*(1.-speed*.82));
+   color=mix(color,vec3(.009,.013,.022),ink*max(0.,1.-speed*.82));
    // Integrate illuminated air toward the sun. Geometry interrupts the shafts.
    vec2 light=sunUV.xy*.5+.5;
    if(sunUV.z>0.&&quality>.5&&length(light-.5)<.89){
@@ -80,7 +83,7 @@ export function illustration(renderer,scene,floor){
  print.frustumCulled=false
  const rotate=new T.Matrix3()
  const flat=new T.OrthographicCamera(-1,1,1,-1,0,1)
- return (camera,ground,quality,speed)=>{
+ return (camera,ground,quality,speed,boosting=false)=>{
   const {width:w,height:h}=renderer.domElement
   // A low-resolution mirrored view is enough for the rough, rippled surface.
   const reflect=quality>=2||surface.wet.value>.3&&quality>0
@@ -100,7 +103,8 @@ export function illustration(renderer,scene,floor){
   }
   target.setSize(w,h)
   uniforms.texel.value.set(1/w,1/h)
-  uniforms.rush.value=T.MathUtils.smoothstep(speed,27,70)
+  // Scale by the new cap so full boost still gives a visible rush.
+  uniforms.rush.value=boosting?1.25*T.MathUtils.smoothstep(speed,12,boostSpeed):T.MathUtils.smoothstep(speed,27,70)
   uniforms.exposure.value=renderer.toneMappingExposure
   uniforms.quality.value=quality
   const sunlight=uniforms.sunUV.value

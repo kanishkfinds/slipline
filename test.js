@@ -6,7 +6,7 @@ import {WebSocket} from 'ws'
 import {once} from 'node:events'
 let p=Object.assign(spawn(0),{v:32,energy:1,hop:true})
 for(let i=0;i<60;i++)move(p,4,step)
-assert(p.v>70&&p.energy<.7)
+assert(p.v>53&&p.v<=54.75&&p.energy<.7)
 for(let i=0;i<20;i++)move(p,16,step)
 assert(p.air>1.4)
 let g=game()
@@ -130,10 +130,10 @@ for(const head of [true,false]){
  if(head)assert(a.dead&&b.dead&&a.reason==='HEAD ON')
  else assert(!a.dead&&!b.dead&&b.x-a.x>1&&a.v<32)
 }
-let launch=Object.assign(spawn(0),{x:70,z:114,a:0,v:73,energy:1}),peak=0
+let launch=Object.assign(spawn(0),{x:70,z:114,a:0,v:54.75,energy:1}),peak=0
 for(let i=0;i<210;i++){move(launch,4,step);peak=Math.max(peak,launch.air)}
 assert.equal(peak,0)
-console.log('Head-on impact, glancing contact and grounded Cherrywood crest passed')
+console.log('Head-on impact, glancing contact and level Cherrywood ground passed')
 
 const rider={...spawn(0),v:32},rig={}
 const startHeading=rider.a
@@ -156,7 +156,7 @@ drive(65,4)
 assert(Math.abs(rig.bank)<.04&&rig.fov>cruisingFov+10)
 console.log('Turn entry, camera recovery and boost framing passed')
 for(const hop of [false,true]){
- const jump=Object.assign(spawn(0),{x:92,z:185,a:0,v:73,energy:1,hop})
+ const jump=Object.assign(spawn(0),{x:92,z:185,a:0,v:54.75,energy:1,hop})
  let airborne=0,peak=0
  for(let i=0;i<185;i++){
   move(jump,4|16,step)
@@ -315,7 +315,7 @@ for(const [keys,force] of [[8,-34],[128,-53],[32,20-2.3-.0026*32**2]]){
  move(bike,keys,step)
  assert(Math.abs(bike.v-(32+force*step/(1.25*1.25)))<1e-8)
 }
-for(const [keys,target] of [[0,0],[32,160/3.6],[4,73]]){
+for(const [keys,target] of [[0,0],[32,160/3.6],[4,54.75]]){
  const bike=Object.assign(spawn(0),{v:target,energy:1})
  move(bike,keys,step)
  assert.equal(bike.v,target)
@@ -345,8 +345,8 @@ for(let i=0;i<165;i++){
 }
 assert.equal(stopping.v,0)
 assert(-stopping.z>31&&-stopping.z<33)
-assert(turning.a>1.06&&turning.a<1.13)
-assert(boosting.v>72.99&&boosting.v<=73)
+assert(turning.a>1.29&&turning.a<1.37)
+assert(boosting.v>54.74&&boosting.v<=54.75)
 console.log('Braking distance, loaded turn and full boost speed passed')
 
 for(const mode of Object.keys(modes)){

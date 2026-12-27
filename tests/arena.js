@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {maps,edge,blocked} from '../maps.js'
+import {maps,edge,blocked,ground} from '../maps.js'
 import {game,tick} from '../sim.js'
 
 assert.deepEqual(maps.map(m=>m.name),['Cherrywood Japan'])
@@ -84,3 +84,17 @@ for(const mode of ['timed','survival']){
  assert.equal(g.time===0,p.out)
 }
 console.log('Three-second idle crash, moving reset, braking, respawn and last life passed')
+
+for(let x=-edge;x<=edge;x+=5)for(let z=-edge;z<=edge;z+=5){
+ assert.equal(ground(0,x,z),0)
+}
+for(const direction of [1,2]){
+ const round=game(0,0,{bots:0})
+ const rider=round.bikes[0]
+ Object.assign(rider,{x:0,z:0,a:0,v:160/3.6})
+ for(let i=0;i<60;i++)tick(round,[32|direction])
+ const angle=rider.a*(direction===1?-1:1)
+ assert(angle>.84&&angle<.89,'W + steering should turn about 49 degrees in one second')
+ assert(!rider.dead&&rider.air===0)
+}
+console.log('Flat arena and full-throttle left and right steering passed')

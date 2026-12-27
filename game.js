@@ -428,7 +428,7 @@ function begin(){
  choose(g.map)
  cameraBoxes=maps[selected].blocks.concat(maps[selected].posts)
  if(terrain){arena.remove(terrain);terrain.geometry.dispose()}
- bakeShadows();terrain=deck(edge*2,edge,true);arena.add(terrain)
+ bakeShadows();terrain=deck(edge*2,1,true);arena.add(terrain)
  props?.dispose();props=terrainProps(arena,g,height)
  for(const b of bikes){
   b.dead=false;b.ring.visible=false
@@ -1115,7 +1115,8 @@ function render(t){
  if(playing)props.update(t,camera)
  camera.updateMatrixWorld()
  backdrop.update(camera,playing?Math.atan2(-camera.matrixWorld.elements[8],camera.matrixWorld.elements[10]):0,t,playing,presets[tier][3],playing?watched():null,canvas.height)
- drawPaint(camera,playing?terrain:platform,tier,playing&&!prefs.reduce&&!watched().dead?watched().v:0)
+ const rider=playing&&!prefs.reduce?watched():null
+ drawPaint(camera,playing?terrain:platform,tier,rider&&!rider.dead?rider.v:0,!!rider?.boost)
 }
 const deviceTier=navigator.hardwareConcurrency<=4||navigator.deviceMemory<=2?0:matchMedia('(pointer:coarse)').matches?1:2
 if(![-1,0,1,2,3].includes(prefs.tier))prefs.tier=-1

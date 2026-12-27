@@ -90,9 +90,9 @@ export const pavement=horizon+`
  float variegation=meadow.a*.54+wash.a*.34+grain*.12;
  vec3 col=mix(vec3(.235,.478,.26),vec3(.585,.784,.31),smoothstep(.27,.74,variegation));
  col*=.827+.21*smoothstep(.38,.74,sun)+.66*(grain-.5);
- // Scuffed warm clay between strips of grass. Contours follow the hills.
+ // Scuffed warm clay between strips of grass.
  float track=abs(sin(uv.x*.045+sin(uv.y*.059)*.49))+.26*abs(sin(uv.y*.041+.4));
- float earth=1.-smoothstep(.27,.39,track+pos.y*.13+.82*(wash.a-.5)+.42*(grain-.5));
+ float earth=1.-smoothstep(.27,.39,track+.82*(wash.a-.5)+.42*(grain-.5));
  col=mix(col,vec3(.92,.788,.548)*(.76+.46*grain),earth*.85);
  float puddle=clamp(wet+(.78-rough)*.65,0.,1.);
  vec3 reflectDir=reflect(normalize(ray),n);
@@ -155,7 +155,6 @@ export const pavement=horizon+`
  col+=vec3(.54,.035,.005)*exp(-abs(front+1.36)*2.9-side*side*5.)*length(dir);
  col*=.25+.75*smoothstep(.0,.67,side+max(0.,abs(front)-1.1)+1.-length(dir));
  col+=vec3(1.,.52,.22)*blast.z*exp(-distance(pos.xz,blast.xy)*.28);
- col+=vec3(.0091)*abs(pos.y);
  }
  col=mix(col,haze,smoothstep(.25,1.,d/(menu>.5?57.:600.-storm*280.))*.75);
  if(zone>0. && menu<.5){

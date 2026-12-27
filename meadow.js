@@ -1,7 +1,7 @@
 import * as T from 'three'
 
 // Wind-bent blades and tiny flower heads. Recycle a camera-local patch while
-// rooting each tuft at a fixed world coordinate, including the rolling banks.
+// rooting each tuft at a fixed world coordinate, on the flat field.
 export function meadow(scene,floor){
  const g=new T.InstancedBufferGeometry(),tri=[]
  for(let i=-1;i<=1;i++){
@@ -20,25 +20,17 @@ export function meadow(scene,floor){
  uniform float time,menu;
  uniform sampler2D paint;
  varying vec3 pigment;
- float ridge(float x){
-  x=abs(x);
-  float u=min(x,min(abs(x-70.),abs(x-150.)));
-  float c=cos(min(18.,u)*.08726646);
-  return c*c;
- }
  void main(){
   vec2 q=mod(seed.xy*38.-cameraPosition.xz+19.,38.)-19.;
   vec2 p=q+cameraPosition.xz;
   float patchiness=texture2D(paint,p/17.).a;
   float h=(.041+seed.z*.16)*smoothstep(.32,.6,patchiness)*(1.-smoothstep(12.,18.9,length(q)));
-  float y=0.;
   if(menu>.5)h*=smoothstep(3.2,5.8,length(p));
   else {
-   y=3.*ridge(p.x)*ridge(p.y)*step(30.,length(p));
    h*=smoothstep(.12,.4,abs(sin(p.x*.045+sin(p.y*.059)*.49))+.36*abs(sin(p.y*.041+.4)));
   }
   if(h<.011||max(abs(p.x),abs(p.y))>225.||(position.z>0.&&seed.z<.945)){gl_Position=vec4(2.,2.,2.,1.);return;}
-  vec4 v=viewMatrix*vec4(p.x,y-.015,p.y,1.);
+  vec4 v=viewMatrix*vec4(p.x,-.015,p.y,1.);
   v.xy+=h*vec2(position.x+position.y*.42*sin(time+p.x*1.3+p.y),position.y);
   pigment=mix(vec3(.051,.18,.042),vec3(.47,.71,.095),seed.z*.45+position.y*.54);
   if(position.z>0.)pigment=seed.z>.975?vec3(1.,.94,.74):vec3(1.,.61,.05);

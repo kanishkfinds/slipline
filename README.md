@@ -61,7 +61,7 @@ Click the mode button on the title screen to customize:
 - **CPU Skill & Style**: Rookie, Regular, Expert, or Ace difficulty, with Balanced, Hunter, or Evasive behavior.
 - **Timed** rewards the most KOs. **Survival** gives each rider five lives. The last rider wins, or the rider with the most lives when time expires. KOs break ties.
 
-The only arena is **Cherrywood Japan**, a 450 × 450 m course with blossom groves and rolling hills.
+The only arena is **Cherrywood Japan**, a 450 × 450 m course with blossom groves and a flat meadow.
 
 ## Garage
 
@@ -77,8 +77,8 @@ The default chase view follows the bike through a turn with a delayed bank. Tap 
 
 - Steer with A/D or arrows. Hold W or Up to accelerate gradually to 160 km/h. Release to coast to a stop, or use S or Down to brake faster. Bikes start at rest. After three continuous seconds at 0 km/h, your bike explodes. This costs a life in Survival and counts as a crash in Timed. Hold Ctrl + A to drift left or Ctrl + D to drift right with fiery tire sparks and steam. Releasing a drift leaves boost under manual control. Touch screens have matching W and S controls.
 - Boost and Hop start ready. Hop refreshes after five seconds. Both timers run during slow motion and respawn. Press again to use a refreshed action. Up to two violet beacons appear at random locations. Collected beacons return elsewhere after 4–9 seconds. Uncollected beacons rotate after 14–22 seconds.
-- **Boost** uses a three-second tank and reaches about 263 km/h. Hold Shift, the Boost button or gamepad A to spend fuel. Release to save the remainder for another burst. The bottom-right gauge shows fuel and the countdown to a full refill after 15 seconds without boosting.
-- **Hop** (mint arrow, Space) lifts the bike over energy walls. Tires follow the road through ramp crests until you activate Hop.
+- **Boost** uses a three-second tank and reaches about 197 km/h. Hold Shift, the Boost button or gamepad A to spend fuel. Release to save the remainder for another burst. The bottom-right gauge shows fuel and the countdown to a full refill after 15 seconds without boosting.
+- **Hop** (mint arrow, Space) lifts the bike over energy walls. The arena stays level from edge to edge.
 - **Zoned** (violet hourglass, E) slows the whole arena to half speed for two seconds. Another charge cannot extend it while active.
 - Use Exit to leave a match. The speaker toggles synthesized sound. The engine, air rush, tire scrub, landings and passing rivals react to speed and movement.
 - Trails last seven seconds. Your own becomes dangerous after 0.45 seconds. A respawn gives two seconds of trail protection. The perimeter and walls remain lethal.
@@ -89,8 +89,8 @@ Run `npm run build` after editing client files and restart the server for simula
 
 - orbit.js handles manual camera movement, automatic centering and wall clearance.
 - handling.js uses a fixed 60 Hz step for steering, braking, lean and camera motion. The renderer interpolates between simulation samples. sim.js and maps.js define the shared simulation and track layouts. server.js hosts rooms at 60 Hz with 20 snapshots per second.
-- game.js handles input, rendering and movement prediction. model.js builds the bikes. pigment.js draws a seeded HDR panorama and a packed paint, normal and roughness texture. meadow.js roots instanced grass on the same hills as the physics mesh.
-- illustration.js applies ink edges, ambient occlusion, light shafts, speed blur and a shared color grade. Low quality skips the occlusion, rays and mirrored view. Medium adds reflections in wet weather. High and Ultra reflect the scene across the base plane, so reflections on rolling ground are approximate. Reduced motion disables speed blur.
+- game.js handles input, rendering and movement prediction. model.js builds the bikes. pigment.js draws a seeded HDR panorama and a packed paint, normal and roughness texture. meadow.js roots instanced grass on the level playing surface.
+- illustration.js applies ink edges, ambient occlusion, light shafts, speed blur and a shared color grade. Low quality skips the occlusion, rays and mirrored view. Medium adds reflections in wet weather. High and Ultra reflect the scene across the level ground. Reduced motion disables speed blur.
 - showroom.html retains the earlier spinning prototype.
 
 ## Credits
