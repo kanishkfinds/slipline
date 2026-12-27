@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {swatch} from './pigment.js'
 import {maps} from './maps.js'
 
 // A small kit of meshes, batched by shape and material for the entire arena.
@@ -19,14 +20,16 @@ export function scenery(root,index,height){
  const lamp=(c,x,y,z,w,h,d)=>box(c,x,y,z,w,h,d,0,0,true)
  const branch=(...args)=>part('rod',...args)
  function tree(x,y,z,s){
- branch(0x4a2736,x,y+3*s,z,.49*s,6.4*s,.43*s,.075)
+ const green=rand()<.37,lean=rand()*.32-.16
+ branch(0x55372d,x,y+3*s,z,.49*s,6.4*s,.43*s,lean)
  for(let i=0;i<7;i++){
- let a=i*2.4,b=i%3,r=i===6?0:3.7*s
+ let a=i*2.4+lean,b=i%3,r=i===6?0:(3.1+rand()*1.8)*s
  branch(0x482c36,x+r*.48*Math.cos(a),y+(5+b*.4)*s,z-r*.48*Math.sin(a),.23*s,5*s,.21*s,-.85,a)
- let c=[0xdb6792,0xffa4be,0xffbad6][b]
+ let c=(green?[0x468151,0x80ae53,0xadc75e]:[0xec7591,0xffa1b2,0xffc0c9])[b]
  for(let j=0;j<6;j++){
  let dist=r+(rand()-.5)*s*3.5
  part('leaf',c,x+dist*Math.cos(a)+s*rand(),y+(6+b+rand()*2+(i===6?2:0))*s,z-dist*Math.sin(a),s*(1.5+rand()*2),s*(1.4+rand()),s*2.4,rand()*.5,a)
+ if(j%2===0)part('leaf',green?0xa8c957:0xffd8cd,x+dist*Math.cos(a)*1.32,y+(6+b+rand()*3)*s,z-dist*Math.sin(a)*1.36,s*1.6,s*1.2,s*1.63,a,a)
  }
  }
  }
@@ -34,10 +37,19 @@ export function scenery(root,index,height){
  for(let i of [-1,1]){
  branch(0xad252a,x+i*w*.36,y+w*.29,z,.022*w,.58*w,.022*w,i*.055)
  branch(0x231627,x+i*w*.37,y+w*.075,z,.029*w,.15*w,.029*w)
- lamp(0xffb975,x+i*w*.235,y+w*.39,z,.045*w,.078*w,.045*w)
+ const post=x+i*w*.36
+ for(const band of [.147,.423,.497,.545])branch(0x35252a,post-i*w*band*.055,y+w*band,z,.024*w,.012*w,.024*w)
+ const lantern=x+i*w*.235
+ branch(0x372629,lantern,y+w*.39,z,.032*w,.086*w,.032*w)
+ lamp(0xffcb74,lantern,y+w*.39,z,.061*w,.067*w,.061*w)
+ branch(0xbb4323,lantern,y+w*.33,z,.005*w,.05*w,.005*w)
+ box(0xf2be65,post,y+w*.158,z,.054*w,.006*w,.052*w)
  }
  box(0xb02a28,x,y+w*.45,z,.93*w,.037*w,.041*w)
- box(0xb02a28,x,y+w*.53,z,.045*w,.1*w,.05*w)
+ box(0x392529,x,y+w*.515,z,.069*w,.112*w,.056*w)
+ box(0xdc9b47,x,y+w*.515,z,.056*w,.089*w,.057*w)
+ box(0x7c2922,x,y+w*.515,z,.042*w,.077*w,.058*w)
+ box(0xc54124,x,y+w*.543,z,w*.99,.031*w,.072*w)
  box(0x27192c,x,y+w*.58,z,w,.052*w,.081*w)
  for(let i of [-1,1])box(0x27192c,x+i*w*.49,y+w*.594,z,w*.16,.046*w,.078*w,i*.19)
  }
@@ -92,15 +104,23 @@ export function scenery(root,index,height){
  for(let [x,z,w,d] of blocks){
  let y=height(x,z)+6
  for(let dx=-w/2;dx<=w/2;dx+=5)for(let dz=-d/2;dz<=d/2;dz+=5)y=Math.max(y,height(x+dx,z+dz)+4)
- const c=[0x532f41,0x202344,0x924125,0x4a6583,0x492d44,0x272238,0xb2a084,0x2d1d25,0x234c60][world]
- const led=[0xff9069,0xf549cd,0xffce62,0x6fffea,0xff755a,0xffcd69,0xff834a,0xff3811,0xff4a21][world]
- box(c,x,y/2-1,z,w,y+2,d)
- lamp(led,x,y,z,w+.16,.26,d+.16)
- lamp(led,x,y-1,z,w+.14,.08,d+.14)
+ // Timber-framed garden walls retain their original obstacle footprints.
+ const c=0x744535
+ box(0xe5bd80,x,y/2-1,z,w,y+2,d)
+ for(const [base,size,tint] of [[.25,.66,0x404746],[.82,.5,0x7b8071],[1.21,.23,c],[y-.77,.38,c],[y-.25,.59,0x2f4243],[y+.18,.25,0x547274]]){
+  const rim=base>y-.6?.65:.16
+  box(tint,x,base,z,w+rim,size,d+rim)
+ }
+ for(let side of [-1,1])for(let i=-2;i<=2;i++){
+  const thick=i%2?.13:.26
+  box(c,x+i*(w-.3)/4,y*.51,z+side*d/2,thick,y-.5,.24)
+  box(c,x+side*w/2,y*.51,z+i*(d-.3)/4,.24,y-.5,thick)
+ }
+ for(let i=0;i<3;i++)box(0xab633b,x,y-1.25-i*.38,z,w+.05,.13,d+.05)
  const n=Math.ceil(Math.max(w,d)/19)
  for(let j=0;j<n;j++){
  const u=(j+.5)/n-.5,xx=x+(w>d?w*u:0),zz=z+(w>d?0:d*u)
- box(c,xx,y*.5,zz,w>d?.74:w+.15,y,d>=w?.74:d+.15)
+
  if(world!==8&&(j%2===0||world===0))landmark(xx,y,zz,.68+rand()*.67)
  }
  }
@@ -199,6 +219,29 @@ export function scenery(root,index,height){
  for(let {shape,lit,items} of batches.values()){
  const geometry=(shape==='box'||shape==='tower')?new T.BoxGeometry():shape==='leaf'?new T.IcosahedronGeometry(1,0):shape==='cone'?new T.ConeGeometry(1,1,8):new T.CylinderGeometry(shape==='rock'?1:.86,1,1,7)
  const mesh=new T.InstancedMesh(geometry,lit?new T.MeshBasicMaterial():new T.MeshLambertMaterial({flatShading:true}),items.length)
+ if(!lit&&world===0){
+  const pigment=swatch()
+  const foliage=shape==='leaf'
+  mesh.material.customProgramCacheKey=()=>foliage?'blossom':'timber'
+  mesh.material.onBeforeCompile=shader=>{
+   shader.uniforms.pigment={value:pigment}
+   shader.vertexShader='varying vec3 wood;varying vec3 bud;\n'+shader.vertexShader.replace('#include <project_vertex>', 'wood=(instanceMatrix*vec4(position,1.)).xyz;bud=position;\n#include <project_vertex>')
+   shader.fragmentShader='varying vec3 wood;varying vec3 bud;uniform sampler2D pigment;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    vec2 st=vec2(wood.x+wood.z*.85,wood.y+wood.x*.24-wood.z*.1);
+    float mark=texture2D(pigment,st*.108).a-.5;
+    vec3 N=inverseTransformDirection(normal,viewMatrix);
+    float key=dot(N,normalize(vec3(.52,1.,-.74)))+mark*.58;
+    float sun=.43+.31*smoothstep(-.24,-.16,key)+.39*smoothstep(.38,.47,key);
+    if(${foliage?'true':'false'}){
+     float light=dot(normalize(bud),vec3(.18,.97,.08))+mark*1.4;
+     sun=.52+.28*smoothstep(-.31,-.19,light)+.35*smoothstep(.23,.33,light);
+     sun+=.17*step(.128,mark);
+    }
+    outgoingLight=diffuseColor.rgb*mix(vec3(.79,.86,1.),vec3(1.08,1.,.81),sun*.86)*(sun+mark*.52);
+    outgoingLight+=vec3(.017,.022,.034);
+    #include <opaque_fragment>`)
+  }
+ }
  if(shape==='tower'){
  mesh.material.onBeforeCompile=shader=>{
  shader.vertexShader='varying vec3 pos;\n'+shader.vertexShader.replace('#include <project_vertex>', 'pos=(instanceMatrix*vec4(position,1.)).xyz;\n#include <project_vertex>')

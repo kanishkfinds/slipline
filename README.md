@@ -89,8 +89,8 @@ Run `npm run build` after editing client files and restart the server for simula
 
 - orbit.js handles manual camera movement, automatic centering and wall clearance.
 - handling.js uses a fixed 60 Hz step for steering, braking, lean and camera motion. The renderer interpolates between simulation samples. sim.js and maps.js define the shared simulation and track layouts. server.js hosts rooms at 60 Hz with 20 snapshots per second.
-- game.js handles input, rendering and movement prediction. model.js builds the bikes. worlds.js, scenery.js, polish.js, glow.js and effects.js provide sky, surfaces, landmarks, reflected light, glow and impact effects. audio.js synthesizes sound.
-- The sky is panoramic scenery with mirrored edges. Reflections, soft shadows and nearby trail lighting are approximations. The game adjusts render resolution based on frame time and drops the glow pass at the lowest setting. Physical low-end device and public internet latency tests remain outstanding.
+- game.js handles input, rendering and movement prediction. model.js builds the bikes. pigment.js draws a seeded HDR panorama and a packed paint, normal and roughness texture. meadow.js roots instanced grass on the same hills as the physics mesh.
+- illustration.js applies ink edges, ambient occlusion, light shafts, speed blur and a shared color grade. Low quality skips the occlusion, rays and mirrored view. Medium adds reflections in wet weather. High and Ultra reflect the scene across the base plane, so reflections on rolling ground are approximate. Reduced motion disables speed blur.
 - showroom.html retains the earlier spinning prototype.
 
 ## Credits

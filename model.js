@@ -45,7 +45,8 @@ export function racer(color,detail=true,kind=0,uniforms){
   }
   rubber.roughness=.87
  }
- if(detail&&uniforms){
+ if(uniforms){
+ polish(rubber,uniforms,.05);polish(suit,uniforms,.24);polish(gold,uniforms,.52)
  polish(glass,uniforms,vector?.56:1.8);polish(armor,uniforms,vector?.16:.42)
  polish(paint,uniforms,.54);polish(shell,uniforms,vector?.12:.39);polish(chrome,uniforms,.9)
  }

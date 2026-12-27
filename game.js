@@ -16,13 +16,13 @@ import {terrainProps,explosions,itemColors,tireSparks} from './effects.js'
 import {unlock,toggle,sound,cue,volume} from './audio.js'
 let selected=0,props,shake=0,notify='',until=0
 const height=(x,z)=>ground(selected,x,z)
-import {bikeBloom} from './glow.js'
+import {illustration} from './illustration.js'
 import {world,pavement} from './worlds.js'
 import {racer,rides,distantRacer} from './model.js'
 const $=s=>document.querySelector(s),scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.08,1500)
 const renderer=raceRenderer($('#world'))
 renderer.toneMapping=T.ACESFilmicToneMapping
-const bloom=bikeBloom(renderer)
+
 const arena=new T.Group(),hero=new T.Group()
 scene.add(hero,arena)
 let mobile=false,playing=false,g,id=0,keys=0,online=false,socket,players=[],angle=0
@@ -34,6 +34,7 @@ void main(){pos=position;gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}
 floorMat.uniforms.zone={value:0}
 floorMat.uniforms.tier={value:2}
 const backdrop=world(scene,floorMat)
+const drawPaint=illustration(renderer,scene,floorMat)
 function deck(size,n,play){
  let geo=new T.PlaneGeometry(size,size,n,n).rotateX(-Math.PI/2),p=geo.attributes.position
  if(play)for(let i=0;i<p.count;i++)p.setY(i,height(p.getX(i),p.getZ(i)))
@@ -57,11 +58,18 @@ function bakeShadows(){
  c.translate(512,512);c.scale(512/edge,512/edge)
  c.fillStyle='#000';c.shadowBlur=resolution/170;c.shadowColor='#000'
  for(let [x,z,w,d] of maps[selected].blocks){
- const h=[10,23,8,10,12,25,10,14,7,8][maps[selected].world]
- for(let k=0;k<h;k+=2)c.fillRect(x-w/2-k*.65,z-d/2-k,w,d)
+ for(let k=0;k<7;k++)c.fillRect(x-w/2-k*.65,z-d/2+k,w,d)
+ // Broken canopy silhouettes soften into the umbra of the garden wall.
+ c.save();c.globalAlpha=.54
+ for(let i=0;i<9;i++){
+  c.beginPath();c.ellipse(x-8+Math.cos(i*2.4)*3,z+12+Math.sin(i*2.4)*3,3.7,2.6,i,0,Math.PI*2);c.fill()
+ }
+ c.restore()
  }
  for(let [x,z,w] of maps[selected].gates){
- c.fillRect(-w/2-w*.37+x,z-w*.54,w,w*.05)
+ for(const sign of [-1,1])for(let k=0;k<w*.56;k+=.55)c.fillRect(x+sign*w*.36-.5-k*.65,z+k-1,1.2,1.6)
+ c.fillRect(-w/2-w*.37+x,z+w*.54,w,w*.07)
+ c.fillRect(x-w*.75,z+w*.44,w*.92,w*.04)
  }
  c.restore();shadow.needsUpdate=true
 }
@@ -101,13 +109,13 @@ let ctx=glow.getContext('2d'),grad=ctx.createRadialGradient(64,64,0,64,64,64)
 grad.addColorStop(0,'white');grad.addColorStop(.25,'#ffffff68');grad.addColorStop(1,'#ffffff00');ctx.fillStyle=grad;ctx.fillRect(0,0,128,128)
 let map=new T.CanvasTexture(glow)
 function flare(parent,color,x,y,z,w,h,opacity=1,flat=false){
- let opts={map,color,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending}
+ let opts={map,color,transparent:true,opacity:opacity*.26,depthWrite:false,blending:T.AdditiveBlending}
  let f=flat?new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial(opts)):new T.Sprite(new T.SpriteMaterial(opts))
  if(flat)f.rotation.x=-Math.PI/2
  f.scale.set(w,h,1);f.position.set(x,y,z);parent.add(f);return f
 }
 const fx=explosions(arena,flare),sparks=tireSparks(arena)
-const bars=cockpit(),eye=new T.Vector3()
+const bars=cockpit(floorMat.uniforms),eye=new T.Vector3()
 arena.add(bars);bars.visible=false
 let highBeam=false,hideInstruments=false
 let zoom=0,requestedZoom=0,first=false,tipUntil=0,previousZoom=0
@@ -745,7 +753,7 @@ const photo=photoMode(canvas,(focus,yaw,pitch,distance,lens,roll)=>{
  if(subject.userData.screenMaterial)subject.userData.screenMaterial.visible=true
  props.update(focus.t,camera)
  backdrop.update(camera,Math.atan2(-camera.matrixWorld.elements[8],camera.matrixWorld.elements[10]),focus.t,true,presets[tier][3],focus.b,canvas.height)
- renderer.render(scene,camera);bloom(subject,camera,false)
+ drawPaint(camera,terrain,tier,0)
 },()=>{renderer.setPixelRatio(baseScale*pixelScale);last=performance.now();paused=false;portal('resume')})
 function startPhoto(){
  if(!playing||!g.time||room||socket||watched().dead)return
@@ -1107,8 +1115,7 @@ function render(t){
  if(playing)props.update(t,camera)
  camera.updateMatrixWorld()
  backdrop.update(camera,playing?Math.atan2(-camera.matrixWorld.elements[8],camera.matrixWorld.elements[10]):0,t,playing,presets[tier][3],playing?watched():null,canvas.height)
- renderer.render(scene,camera)
- if(!first&&(!playing||tier>0&&pixelScale>.65))bloom(playing?bikes[watched().id].m:garageBike,camera,!playing)
+ drawPaint(camera,playing?terrain:platform,tier,playing&&!prefs.reduce&&!watched().dead?watched().v:0)
 }
 const deviceTier=navigator.hardwareConcurrency<=4||navigator.deviceMemory<=2?0:matchMedia('(pointer:coarse)').matches?1:2
 if(![-1,0,1,2,3].includes(prefs.tier))prefs.tier=-1

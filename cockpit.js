@@ -1,11 +1,13 @@
+import {polish} from './polish.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 // Local axes match the chassis: X forward, Y up, Z right.
-export function cockpit(){
+export function cockpit(uniforms){
  const group=new T.Group()
  const black=new T.MeshPhongMaterial({color:0x11131e,specular:0x737788,shininess:46})
  const metal=new T.MeshPhongMaterial({color:0x52566a,specular:0xd8e2ff,shininess:60})
+ if(uniforms){polish(black,uniforms,.22);polish(metal,uniforms,.72)}
  const accent=new T.MeshBasicMaterial()
  const parts=new Map()
  function add(m,g,x,y,z){
