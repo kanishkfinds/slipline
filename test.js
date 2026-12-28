@@ -190,10 +190,10 @@ for(const chase of [true,false])for(const direction of [-1,1]){
  orbit.move('mouse',direction*50,direction*30,1000,600,true,!chase)
  orbit.update(0,1/30)
  const lateral=(chase?-1:1)*Math.sin(orbit.yaw)
- assert.equal(Math.sign(lateral),-direction)
- assert.equal(Math.sign(orbit.pitch),direction)
+ assert.equal(Math.sign(lateral),chase?-direction:direction)
+ assert.equal(Math.sign(orbit.pitch),chase?direction:-direction)
 }
-console.log('Both mouse axes reversed in chase and first-person views')
+console.log('Helmet mouse look follows both axes and chase controls stay unchanged')
 
 for(const fps of [15,30,60,120]){
  const orbit=new Orbit()

@@ -18,12 +18,13 @@ export class Orbit {
   this.lastX=x;this.lastY=y
   this.goal=heading+this.yaw;this.tilt=this.pitch
  }
- // Mouse orbit and helmet view use opposite yaw. Touch keeps its drag direction.
+ // Helmet mouse look follows the cursor. Preserve the existing stick and touch axes.
  move(id,x,y,w,h,mouse=false,first=false){
   if(this.pointer!==id)return
   const dx=x-this.lastX,dy=y-this.lastY
-  this.goal+=(mouse&&first?-dx:dx)*Math.PI*2/(w*.78)
-  this.tilt=clamp(this.tilt+(mouse?dy:-dy)*2/h,-.22,.83)
+  const stick=id==='stick'
+  this.goal+=(stick&&first?-dx:dx)*Math.PI*2/(w*.78)
+  this.tilt=clamp(this.tilt+(mouse&&(!first||stick)?dy:-dy)*2/h,-.22,.83)
   this.lastX=x;this.lastY=y
  }
  release(id){
