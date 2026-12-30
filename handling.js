@@ -7,6 +7,7 @@ const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
 const gravity=17.5
 // Speeds in m/s. Boost retains its original three-second power curve.
 const throttleSpeed=160/3.6
+export const minimumSpeed=throttleSpeed/4
 export const boostSpeed=54.75 // m/s, 197.1 km/h
 const previousMass=1.25
 const mass=previousMass*1.25
@@ -54,21 +55,20 @@ export function ride(p,k,dt,c=null){
   p.v=clamp(v+drive*dt*(drive>0?1-.38*p.tc:grip),c.minSpeed/3.6,(p.boost?c.boostSpeed:c.speed)/3.6)
  }else if(grounded){
    if(braking){
-     p.v=Math.max(0,v-dt*p.pressure*(1-.17*(p.wet||0))*(hard?53/mass:brakeDeceleration))
+     p.v=Math.max(minimumSpeed,v-dt*p.pressure*(1-.17*(p.wet||0))*(hard?53/mass:brakeDeceleration))
    }else{
      // Separate rolling drag from scrub under load. Releasing boost
      // leaves a coast phase rather than snapping back to cruise speed.
-     const cruise=p.boost?boostSpeed:k&32?throttleSpeed:0
+     const cruise=p.boost?boostSpeed:k&32?throttleSpeed:minimumSpeed
      const drag=2.3+.0026*v*v
      const scrub=Math.abs(p.yaw)*v*(drifting?.03:.083+.29*Math.abs(p.slip))
      const drive=clamp((cruise-v)*(p.boost?3.6:2.5)+2.3+.0026*cruise*cruise,0,p.boost?83:20)
      // Match the existing straight-line boost curve within the same energy budget.
      // Engine braking eases off as the bike reaches the selected speed.
-     const coast=cruise===0?Math.min(12,3+v*2):Math.min(12,Math.max(0,v-cruise)*2)
+     const coast=Math.min(12,Math.max(0,v-cruise)*2)
      const thrust=(drive-drag)*(drive>drag?delivery:1)-coast
      p.v+=dt*(thrust/(p.boost&&thrust>0?previousMass:mass)-scrub/mass)
    }
-   // Low-speed braking holds a stopped bike on hills.
    const gradeForce=slope/Math.sqrt(1+slope*slope)*gravity
    if(!braking)p.v-=gradeForce*dt*(p.boost||k&32?1:Math.min(1,v/8))
    if(!hard){
@@ -76,6 +76,7 @@ export function ride(p,k,dt,c=null){
     p.v=clamp(p.v,0,p.boost?boostSpeed:Math.max(v,throttleSpeed))
    }
  }
+ p.v=Math.max(minimumSpeed,p.v)
  const accel=(p.v-v)/dt
  // Steer into a bank, then build cornering force as the tires load up.
  // A quick tap moves the rider without snapping the bike around.

@@ -61,7 +61,7 @@ Click the mode button on the title screen to customize:
 - **CPU Skill & Style**: Rookie, Regular, Expert, or Ace difficulty, with Balanced, Hunter, or Evasive behavior.
 - **Timed** rewards the most KOs. **Survival** gives each rider five lives. The last rider wins, or the rider with the most lives when time expires. KOs break ties.
 
-The only arena is **Cherrywood Japan**, a 450 × 450 m course with blossom groves and a flat meadow.
+The only arena is **Cherrywood Japan**, a circular course 225 m across with blossom groves and a flat meadow.
 
 ## Garage
 
@@ -75,13 +75,13 @@ Every round starts in a close third-person chase view. Press M or tap the map to
 
 The default chase view follows the bike through a turn with a delayed bank. Tap to change lines, hold to carve a wider arc at speed, and brake before tighter bends. Boost pulls the camera back and opens the field of view.
 
-- Steer with A/D or arrows. Hold W or Up to accelerate gradually to 160 km/h. Release to coast to a stop, or use S or Down to brake faster. Bikes start at rest. After three continuous seconds at 0 km/h, your bike explodes. This costs a life in Survival and counts as a crash in Timed. Hold Shift + A to drift left or Shift + D to drift right with fiery tire sparks and steam. Releasing a drift leaves boost under manual control. Touch screens have matching W and S controls.
+- Steer with A/D or arrows. Hold W or Up to accelerate gradually to 160 km/h. Every bike starts at 40 km/h. Release W to coast back to 40 km/h or use S or Down to brake faster. Hold Shift + A to drift left or Shift + D to drift right with fiery tire sparks and steam. Releasing a drift leaves boost under manual control. Touch screens have matching W and S controls.
 - Boost and Hop start ready. Hop refreshes after five seconds. Both timers run during slow motion and respawn. Press again to use a refreshed action. Up to two violet beacons appear at random locations. Collected beacons return elsewhere after 4–9 seconds. Uncollected beacons rotate after 14–22 seconds.
 - **Boost** uses a three-second tank and reaches about 197 km/h. Hold C, the Boost button or gamepad A to spend fuel. Release to save the remainder for another burst. The bottom-right gauge shows fuel and the countdown to a full refill after 15 seconds without boosting.
 - **Hop** (mint arrow, Space) lifts the bike over energy walls. The arena stays level from edge to edge.
 - **Zoned** (violet hourglass, E) slows the whole arena to half speed for two seconds. Another charge cannot extend it while active.
 - Use Exit to leave a match. The speaker toggles synthesized sound. The engine, air rush, tire scrub, landings and passing rivals react to speed and movement.
-- Trails last seven seconds. Your own becomes dangerous after 0.45 seconds. A respawn gives two seconds of trail protection. The perimeter and walls remain lethal.
+- Trails last seven seconds. Your own becomes dangerous after 0.45 seconds. A respawn gives two seconds of trail protection. Only trails cause crashes. Riders bounce off the perimeter, scenery and other bikes.
 
 ## Development
 

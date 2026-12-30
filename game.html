@@ -5,12 +5,12 @@
 *{box-sizing:border-box}body{margin:0;background:#0c091d;color:white;font:16px body;overflow:hidden;user-select:none;touch-action:none;--cyan:#38f6ff}
 canvas,main,header,footer,#hud,#message,#touch{position:fixed}canvas{inset:0;width:100%;height:100%;z-index:-2}header,footer{left:5%;right:5%;display:flex;align-items:center;gap:12px}header{top:5%;z-index:2}footer{bottom:5%;gap:2vw;color:#ceccdf;font-size:14px}kbd{font:14px body;background:#ffffff10;border:1px solid #ffffff40;border-radius:5px;color:white;padding:4px 8px;margin-right:4px}
 header div{font:italic 30px title;letter-spacing:1px;margin-right:auto;display:flex;align-items:center;gap:10px}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2}header div svg{width:42px;height:28px;fill:var(--cyan);stroke:none}
-button,input{cursor:pointer;color:white;background:#14132a8c;border:1px solid #ffffff38;padding:11px;border-radius:8px;font:16px body;display:grid;place-items:center}button:hover{background:#464066}button:active{transform:scale(.97)}
+button,input{cursor:pointer;color:white;background:#14132a8c;border:1px solid #ffffff38;padding:11px;border-radius:8px;font:16px body;display:grid;place-items:center}button:hover{background-color:#464066}button:active{transform:scale(.97)}
 main{left:7%;top:49%;transform:translateY(-50%);width:min(26vw,340px)}
 label{font:14px body;letter-spacing:3px;color:#ff6bbe;display:flex;align-items:center;gap:13px}label:before{content:"";width:36px;height:3px;background:currentColor}
 h1{font:clamp(72px,min(10.8vw,17vh),180px)/.81 title;margin:2vh 0 4vh;letter-spacing:-.035em;transform:skew(-3deg)}
 span{color:var(--cyan)}nav{display:flex;gap:6px;margin-bottom:12px}nav button{flex:1;display:flex;justify-content:center;gap:9px}nav svg{width:18px}button[aria-pressed=true]{color:var(--cyan);border-color:var(--cyan);background:#164359aa}
-#start{background:var(--cyan);color:#080e21;border:none;font:26px title;display:flex;justify-content:center;width:100%;gap:15px;box-shadow:0 0 32px #04eded31;letter-spacing:.5px}#start:hover{background:white}
+#start{background:var(--cyan);color:#080e21;border:none;font:26px title;display:flex;justify-content:center;width:100%;gap:15px;box-shadow:0 0 32px #04eded31;letter-spacing:.5px}
 #hud{inset:0;pointer-events:none;background:linear-gradient(transparent 75%,#09071b99)}#score,#speed,#clock,#message{position:absolute;font:26px title;text-shadow:0 2px 8px #090728}#score{bottom:5%;left:5%}#speed{right:5%;bottom:5%;width:170px;text-align:right}#clock,#message{left:50%;top:6%;transform:translateX(-50%);text-align:center}#message{top:30%;font-size:40px}#radar{position:static;display:block;width:145px;height:145px;margin-bottom:8px}b{font:54px title}meter{width:100%}
 #touch{bottom:3%;left:4%;right:4%;justify-content:space-between;display:flex;gap:6px}#touch button{height:60px;min-width:56px}#touch button:nth-child(3){margin-left:auto}
 [hidden]{display:none!important}#note{position:absolute;font-size:14px;margin-top:10px}input{width:100%;margin-bottom:10px;cursor:text}
@@ -80,7 +80,7 @@ body:has(#hud.crashed:not([hidden])) #world{filter:saturate(.24) brightness(.8)}
 #board .dot{width:8px;height:8px;border-radius:50%;flex:none}
 #actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #actions button{padding:10px;font:18px title;letter-spacing:.5px;text-transform:uppercase}
-#again{background:var(--cyan);color:#080e21;border:none}#again:hover{background:#fff}
+#again{background:var(--cyan);color:#080e21;border:none}#again:hover{box-shadow:0 0 14px var(--cyan)}
 @keyframes tipfade{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:950px){footer{flex-wrap:wrap;justify-content:center}}
 @media(max-width:600px){
@@ -245,6 +245,7 @@ body:not(.menu) #sound{position:absolute;left:0}
 #photoStart{margin:8px 0}
 #hud.minimal:not(.finished) :is(#speed,#score,#inventory,#clock,#power,#look,#fppTip){display:none}
 @media(min-width:761px){#hud:has(#fppTip:not([hidden])) #speed{bottom:3%}}
+#radar{border-radius:50%}
 /*menu*/
 </style>
 <div id="photobar" hidden><button id="photoAngle" title="Cycle viewpoints (C)">Quarter</button><label>Field of view<input type="range" min="24" max="92" value="46" id="lens"></label><label>Roll<input type="range" min="-28" max="28" value="0" id="tilt"></label><button id="saveShot">Save PNG</button><button id="resumeShot">Resume</button></div>
@@ -285,7 +286,7 @@ body:not(.menu) #sound{position:absolute;left:0}
 <label><input id="mph" type="checkbox"> Speed in mph</label><br>
 <label><input id="reduce" type="checkbox"> Reduce camera motion</label>
 <button type="button" id="photoStart" hidden>Photo mode · O</button><details><summary>Controls</summary>
-<p>Steer A/D · Hold W to reach 160 km/h · Stop for 3 seconds and your bike explodes · S to slow down · Hold C for Boost · Release to save fuel · Full refill after 15s without boosting · Space for Hop (5s recharge) · Collect a violet beacon and press E for 2 seconds of Zoned · Drift Shift + turn.</p>
+<p>Steer A/D · Hold W to reach 160 km/h · S to slow to 40 km/h · Bounce off riders and scenery · Only trails cause crashes · Hold C for Boost · Release to save fuel · Full refill after 15s without boosting · Space for Hop (5s recharge) · Collect a violet beacon and press E for 2 seconds of Zoned · Drift Shift + turn.</p>
 <p>Left click for mouse look · Esc releases cursor · Drag on touch · Scroll to zoom · First person F · Map M · View V · Rear Q · Pause P · Photo O (solo) · Drag to frame, C for angles, Enter saves, Esc resumes · Shift down Z / up X · High beam L · Toggle instruments H</p>
 <p>Gamepad — left stick or D-pad to steer, right stick to look, RT throttle, LT or B to slow down, hold A for Boost, X drift, Y Hop, LB Zoned.</p>
 </details><button class="primary" id="done">Done</button>

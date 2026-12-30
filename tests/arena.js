@@ -3,7 +3,7 @@ import {maps,edge,blocked,ground} from '../maps.js'
 import {game,tick} from '../sim.js'
 
 assert.deepEqual(maps.map(m=>m.name),['Cherrywood Japan'])
-assert.equal(edge,225)
+assert.equal(edge,112.5)
 const fresh=game()
 assert.deepEqual([fresh.mode,fresh.time,fresh.bots,fresh.bikes.length],['timed',60,2,3])
 assert.equal(game(9,0,{mode:'rush'}).map,0)
@@ -11,7 +11,7 @@ assert.equal(game(9,0,{mode:'rush'}).mode,'timed')
 for(let bots=0;bots<=9;bots++){
  const round=game(0,0,{bots})
  for(const b of round.bikes){
-  assert(Math.max(Math.abs(b.x),Math.abs(b.z))<edge)
+  assert(Math.hypot(b.x,b.z)<edge)
   assert(!blocked(0,b.x,b.z,3))
   for(const other of round.bikes)if(other!==b)assert(Math.hypot(b.x-other.x,b.z-other.z)>=40)
  }
@@ -19,9 +19,9 @@ for(let bots=0;bots<=9;bots++){
 for(const mode of ['timed','survival']){
  const g=game(0,0,{mode,bots:1})
  assert.equal(g.lives,mode==='survival'?5:0)
- Object.assign(g.bikes[0],{v:12,x:edge-.01,a:Math.PI/2})
+ Object.assign(g.bikes[0],{v:12,z:0,x:edge-.51,shield:0,a:Math.PI/2})
  tick(g,[0,0])
- assert.equal(g.bikes[0].reason,'OUT OF BOUNDS')
+ assert(!g.bikes[0].dead&&Math.sin(g.bikes[0].a)<0&&g.bikes[0].x<edge)
 }
 function positions(seed){
  const g=game(0,0,{bots:0})
@@ -34,7 +34,7 @@ function positions(seed){
   peak=Math.max(peak,live.length)
   for(const {x,z,type} of live){
    assert.equal(type,2)
-   assert(Math.max(Math.abs(x),Math.abs(z))<=edge-16&&!blocked(0,x,z,9))
+   assert(Math.hypot(x,z)<=edge-16&&!blocked(0,x,z,9))
    spots.add([x,z].join())
   }
   if(live.length===2)assert(Math.hypot(live[0].x-live[1].x,live[0].z-live[1].z)>=60)
@@ -47,43 +47,20 @@ assert.deepEqual(positions(17),positions(17))
 assert.notDeepEqual(positions(17),positions(42))
 console.log('Cherrywood defaults, spawn clearance, boundaries and random beacon rotation passed')
 
-// Steering or hopping in place cannot avoid the three-second idle penalty.
-for(const mode of ['timed','survival']){
- const g=game(0,0,{mode,bots:1})
- const [p,q]=g.bikes
- const run=(ticks,keys=0)=>{for(let i=0;i<ticks;i++)tick(g,[keys,0])}
- g.slow=2
- run(179,16|2)
- assert.equal(p.v,0)
- assert.equal(p.deaths,0)
- assert.equal(p.trail.length,0)
- run(1)
- assert.equal(p.reason,'STALLED')
- assert.equal(p.deaths,1)
- assert(p.dead&&!p.out)
- assert.equal(q.score,0)
- while(p.dead)run(1)
- assert.equal(p.v,0)
- assert.equal(p.idleTicks,1)
- run(178)
- assert.equal(p.idleTicks,179)
- run(1,32)
- assert(p.v>0&&!p.dead)
- assert.equal(p.idleTicks,0)
- run(60,32)
- run(60,8)
- assert.equal(p.v,0)
- assert(p.trail.length>0)
- run(179-p.idleTicks)
- assert.equal(p.deaths,1)
- if(g.lives)p.deaths=g.lives-1
- run(1)
- assert.equal(p.reason,'STALLED')
- assert.equal(p.trail.length,0)
- assert.equal(p.out,mode==='survival')
- assert.equal(g.time===0,p.out)
+for(const [x,z,w] of [...maps[0].blocks,...maps[0].posts]){
+ const g=game(0,0,{bots:0}),p=g.bikes[0]
+ Object.assign(p,{x:x-w/2-.51,z,a:Math.PI/2,shield:0})
+ tick(g,[0])
+ assert(!p.dead&&Math.sin(p.a)<0&&!blocked(0,p.x,p.z))
 }
-console.log('Three-second idle crash, moving reset, braking, respawn and last life passed')
+for(const input of [0,8,128]){
+ const g=game(0,0,{bots:0}),p=g.bikes[0]
+ assert.equal(p.v,40/3.6)
+ for(let i=0;i<300;i++)tick(g,[input])
+ assert.equal(p.v,40/3.6)
+ assert.equal(p.deaths,0)
+}
+console.log('Obstacle rebounds and minimum cruising speed passed')
 
 for(let x=-edge;x<=edge;x+=5)for(let z=-edge;z<=edge;z+=5){
  assert.equal(ground(0,x,z),0)

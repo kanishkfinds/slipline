@@ -1,11 +1,11 @@
 // Cherrywood Japan. Coordinates and obstacle dimensions are in metres.
-export const edge=225
-const blocks=[-145,-58,58,145].flatMap(x=>[-117.5,-36,36,117.5].map(z=>[x,z,9,9]))
-const gates=[-1,1].flatMap(sign=>[[0,sign*38,20],[0,sign*164.5,29]])
+export const edge=112.5
+const blocks=[-58,-29,29,58].flatMap(x=>[-40,40].map(z=>[x,z,7,7]))
+const gates=[-1,1].flatMap(sign=>[[0,sign*22,16],[0,sign*76,20]])
 const posts=gates.flatMap(([x,z,w])=>[-1,1].map(sign=>[x+sign*w*.36,z,w*.062,w*.062]))
 export const maps=[{name:'Cherrywood Japan',hint:'Blossom groves • Flat meadow',world:0,blocks,posts,gates}]
 export function ground(){return 0}
 export function blocked(n,x,z,pad=.5){
  const hit=([a,b,w,h])=>Math.abs(x-a)<w/2+pad&&Math.abs(z-b)<h/2+pad
- return blocks.some(hit)||posts.some(hit)
+ return Math.hypot(x,z)>edge-pad||blocks.some(hit)||posts.some(hit)
 }

@@ -16,7 +16,7 @@
 .menu header{top:6%;gap:6px}
 .menu header div{gap:8px;font-size:clamp(22px,3vw,56px)}
 .menu header button{border-radius:0;border:none;background:#0e1236a8}
-.menu header button:hover{background:#28274b}
+.menu header button:is(:hover,:focus-visible){background:#18183b;color:var(--ice);box-shadow:inset 0 -3px var(--ice)}
 main{
  top:51%;bottom:auto;transform:translateY(-50%);container-type:inline-size;
  --paper:#f5f6ff;--ink:#1a1c36;
@@ -26,8 +26,11 @@ main nav button{
  padding:.7cqw 0;border:none;border-radius:0;color:#39384d;
  background:transparent;font:1.8cqw/1.15 title;text-transform:uppercase;
 }
-main nav button:is(:hover,[aria-pressed=true]){
- color:var(--ink);background:white;box-shadow:inset 0 -.32cqw #f03485;
+main nav button[aria-pressed=true]{
+ color:var(--ink);background:#f6f6ff;box-shadow:inset 0 -.32cqw #f03485;
+}
+main nav button:is(:hover,:focus-visible){
+ color:var(--ice);background:#18183b;box-shadow:inset 0 -.32cqw var(--ice);
 }
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:25cqw 12.4cqw;gap:.8cqw}
 .tiles .tile,#mode.tile{
@@ -62,7 +65,11 @@ main nav button:is(:hover,[aria-pressed=true]){
 }
 #start span{color:inherit;transform:skew(12deg)}
 #start svg{width:1.3cqw;height:1.3cqw;fill:currentColor;stroke:none}
-#start:hover em{background:white}
+#start:is(:hover,:focus-visible) em{box-shadow:0 0 1.6cqw #42f4ff88}
+:is(#controls,#mode.tile):enabled:is(:hover,:focus-visible){
+ background:linear-gradient(120deg,#191b38,#343960);color:white;
+}
+#controls:is(:hover,:focus-visible) svg,#mode:enabled:is(:hover,:focus-visible):after{color:var(--ice)}
 #multiplayer{
  color:white;background:linear-gradient(#100a37ba,transparent 50%),var(--poster) left bottom/201% 201%;
 }

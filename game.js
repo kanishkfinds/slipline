@@ -10,7 +10,7 @@ import {openRoom,roomCode} from './rooms.js'
 import {Orbit} from './orbit.js'
 import {follow} from './handling.js'
 import * as T from 'three'
-import {game,tick,move,step,idleLimit,colors,names,edge} from './sim.js'
+import {game,tick,move,contacts,step,colors,names,edge} from './sim.js'
 import {maps,ground} from './maps.js'
 import {terrainProps,explosions,itemColors,tireSparks} from './effects.js'
 import {unlock,toggle,sound,cue,volume} from './audio.js'
@@ -36,7 +36,7 @@ floorMat.uniforms.tier={value:2}
 const backdrop=world(scene,floorMat)
 const drawPaint=illustration(renderer,scene,floorMat)
 function deck(size,n,play){
- let geo=new T.PlaneGeometry(size,size,n,n).rotateX(-Math.PI/2),p=geo.attributes.position
+ let geo=(play?new T.CircleGeometry(size/2,256):new T.PlaneGeometry(size,size,n,n)).rotateX(-Math.PI/2),p=geo.attributes.position
  if(play)for(let i=0;i<p.count;i++)p.setY(i,height(p.getX(i),p.getZ(i)))
  return new T.Mesh(geo,floorMat)
 }
@@ -79,7 +79,7 @@ let terrain
 function choose(n){
  selected=(n+maps.length)%maps.length
  const a=maps[selected],words=a.name.toUpperCase().split(' ')
- $('#picker label').textContent=edge*2+' × '+edge*2+' M'
+ $('#picker label').textContent=edge*2+' M DIAMETER'
  $('h1').style.setProperty('--letters',Math.max(6,...words.map(w=>w.length)))
  document.title='Slipline • '+a.name
  $('h1').innerHTML=words[0]+' <br><span>'+(words[1]||'')+'</span>'
@@ -87,22 +87,23 @@ function choose(n){
  const c=$('#layout').getContext('2d')
  c.clearRect(0,0,240,240)
  c.save();c.scale(120/edge,120/edge);c.translate(edge,edge)
+ c.beginPath();c.arc(0,0,edge,0,Math.PI*2);c.clip()
  for(let x=-edge;x<edge;x+=15)for(let z=-edge;z<edge;z+=15){
  c.fillStyle='rgba(196,201,230,'+(.06+height(x,z)*.027)+')'
  c.fillRect(x,z,14,14)
  }
  c.fillStyle='#ff71ad'
  for(let [x,z,w,h] of a.blocks)c.fillRect(x-w/2,z-h/2,w,h)
- c.strokeStyle='#fff';c.lineWidth=4;c.strokeRect(1-edge,1-edge,edge*2-2,edge*2-2);c.restore()
+ c.strokeStyle='#fff';c.lineWidth=4;c.stroke();c.restore()
  
  backdrop.select(a.world)
 
 }
-for(let i=0;i<4;i++){
- let wall=new T.Group();wall.rotation.y=i*Math.PI/2;arena.add(wall)
- for(let y of [.1,1.7,2]){
- let mesh=new T.Mesh(new T.BoxGeometry(edge*2,.11,.14),new T.MeshBasicMaterial({color:0xff397f}));mesh.position.set(0,y,edge);wall.add(mesh)
- }
+const rail=new T.TorusGeometry(edge,.075,6,256).rotateX(Math.PI/2)
+const railPaint=new T.MeshBasicMaterial({color:0xff397f})
+for(const y of [.1,1.7,2]){
+ const mesh=new T.Mesh(rail,railPaint)
+ mesh.position.y=y;arena.add(mesh)
 }
 const glow=document.createElement('canvas');glow.width=glow.height=128
 let ctx=glow.getContext('2d'),grad=ctx.createRadialGradient(64,64,0,64,64,64)
@@ -913,9 +914,9 @@ function ui(p){
   $('#again').textContent='Rematch'
  }
  }else{
- $('#message').textContent=countdown>0?Math.ceil(countdown):p.out?(p.reason?p.reason+' · ':'')+'OUT · Watching '+riderLabel(watched()):p.dead?p.reason:p.idleTicks?'MOVE IN '+Math.ceil((idleLimit-p.idleTicks)*step)+'s':performance.now()<until?notify:''
+ $('#message').textContent=countdown>0?Math.ceil(countdown):p.out?(p.reason?p.reason+' · ':'')+'OUT · Watching '+riderLabel(watched()):p.dead?p.reason:performance.now()<until?notify:''
  }
- radar.fillStyle='#0b0927';radar.fillRect(0,0,280,280);radar.strokeStyle='#a558bc';radar.strokeRect(1,1,278,278)
+ radar.fillStyle='#0b0927';radar.clearRect(0,0,280,280);radar.beginPath();radar.arc(140,140,139,0,Math.PI*2);radar.fill();radar.strokeStyle='#a558bc';radar.stroke()
  radar.save();radar.translate(140,140);radar.scale(139/edge,139/edge)
  radar.fillStyle='#b15487'
  for(let [x,z,w,h] of maps[selected].blocks)radar.fillRect(x-w/2,z-h/2,w,h)
@@ -982,7 +983,10 @@ function render(t){
    tick(g,{0:tape.inputs[cursor++]})
   }
  }
- else if(!countdown&&g.time)for(let b of g.bikes)if(!b.dead)move(b,b.id===id?keys:b.keys||0,step*(g.slow ? .5 : 1))
+ else if(!countdown&&g.time){
+  for(let b of g.bikes)if(!b.dead)move(b,b.id===id?keys:b.keys||0,step*(g.slow ? .5 : 1))
+  contacts(g)
+ }
  const subject=watched()
  follow(rig,subject,step*(g.slow ? .5 : 1),view,height,g.slow)
  if(rig.id!==prior.id||Math.hypot(rig.x-prior.x,rig.z-prior.z)>15)Object.assign(prior,rig)

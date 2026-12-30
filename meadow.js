@@ -1,3 +1,4 @@
+import {edge} from './maps.js'
 import * as T from 'three'
 
 // Wind-bent blades and tiny flower heads. Recycle a camera-local patch while
@@ -29,7 +30,7 @@ export function meadow(scene,floor){
   else {
    h*=smoothstep(.12,.4,abs(sin(p.x*.045+sin(p.y*.059)*.49))+.36*abs(sin(p.y*.041+.4)));
   }
-  if(h<.011||max(abs(p.x),abs(p.y))>225.||(position.z>0.&&seed.z<.945)){gl_Position=vec4(2.,2.,2.,1.);return;}
+  if(h<.011||length(p)>${edge}||(position.z>0.&&seed.z<.945)){gl_Position=vec4(2.,2.,2.,1.);return;}
   vec4 v=viewMatrix*vec4(p.x,-.015,p.y,1.);
   v.xy+=h*vec2(position.x+position.y*.42*sin(time+p.x*1.3+p.y),position.y);
   pigment=mix(vec3(.051,.18,.042),vec3(.47,.71,.095),seed.z*.45+position.y*.54);
