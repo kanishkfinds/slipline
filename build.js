@@ -2,6 +2,11 @@ import {build} from 'esbuild'
 import fs from 'node:fs'
 let js=(await build({loader:{".webp":"dataurl"},entryPoints:['game.js'],external:['./studio.mjs'],bundle:true,minify:true,write:false})).outputFiles[0].text
 let html=fs.readFileSync('game.html','utf8')
+let menu=fs.readFileSync('menu.css','utf8')
+for(const image of ['menu','cherrywood']){
+ menu=menu.replace('assets/'+image+'.webp',()=> 'data:image/webp;base64,'+fs.readFileSync('assets/'+image+'.webp').toString('base64'))
+}
+html=html.replace('/*menu*/',()=>menu)
 for(let [key,font] of [['TITLE','barlow-condensed-latin-900-italic'],['BODY','barlow-latin-700-normal']]){
  const dir=font.split('-latin')[0]
  html=html.replace(key,()=>fs.readFileSync('node_modules/@fontsource/'+dir+'/files/'+font+'.woff2').toString('base64'))

@@ -202,6 +202,7 @@ function detach(parent,model){
 function bikeSelect(i){
  selectedBike=(i+rides.length)%rides.length
  const [name,type,col]=rides[selectedBike]
+ $('#ride').textContent=name
  $('#bikeName').textContent=name
  $('#className').textContent=type
  detach(hero,garageBike)
@@ -376,6 +377,7 @@ $('#backBay').onclick=()=>{
 }
 onresize=size
 function display(run){
+ if(!run)sound(null)
  orbit.reset();drag=null;bars.visible=false;first=false;sparks.update(1)
  floorMat.uniforms.spill.value.set(0)
  measure=elapsed=0;playing=run;arena.visible=run;hero.visible=platform.visible=streak.visible=!run
@@ -506,7 +508,12 @@ function refresh(){
  const cpuLabel=choice.bots?choice.bots+' CPU · '+levels[choice.level]:'0 CPU'
  $('#mode').textContent=joining?'Host sets the rules':modes[choice.mode][0]+(online?' × '+humanCount():'')+' · '+formatTime(choice.minutes)+' · '+cpuLabel
  $('#mode').disabled=!!joining
- $('#start').lastChild.textContent=online?joining?'JOIN ROOM':'CREATE ROOM':'PLAY'
+ $('main').classList.toggle('online',online)
+ $('#start strong').innerHTML=online?'Online':'Quick<br> Play'
+ $('#start span').textContent=online?joining?'Join room':'Create room':'Play now'
+ $('#multiplayer strong').textContent=online?'Quick play':'Multiplayer'
+ $('#multiplayer small').textContent=online?'Solo race':'Host or join a room'
+ $('#mode').setAttribute('aria-label','Race rules, '+$('#mode').textContent)
  $('#publicRoom').hidden=!online||location.protocol!=='http:'||!!joining
  $('#room').hidden=!online
  $('#solo').setAttribute('aria-pressed',!online);$('#net').setAttribute('aria-pressed',online)
@@ -550,6 +557,16 @@ $('#solo').onclick=$('#net').onclick=e=>{
  online=e.currentTarget.id==='net'
  $('#note').textContent=''
  refresh()
+}
+$('#multiplayer').onclick=()=>$(online?'#solo':'#net').click()
+$('#openGarage').onclick=()=>$('#bay').click()
+$('#openSettings').onclick=()=>$('#config').click()
+$('#arena').onclick=()=>$('#arenaInfo').showModal()
+$('#controls').onclick=()=>{
+ const controls=$('#settings details')
+ controls.open=true
+ pause()
+ controls.scrollIntoView({block:'nearest'})
 }
 const invite=new URLSearchParams(location.hash.slice(1)).get('room')||new URLSearchParams(location.search).get('room')
 if(invite&&/^[A-Z2-9]{7}$/i.test(invite)){online=true;codeField.value=invite.toUpperCase()}
@@ -679,7 +696,7 @@ onkeydown=e=>{
  if(e.code==='KeyP'&&playing&&!e.repeat){settingsPanel.open?settingsPanel.close():pause();return}
  if(settingsPanel.open)return
  if(inspecting&&e.code==='Escape')return $('#backBay').click()
- if($('#options').open||lobby.open)return
+ if($('#options').open||lobby.open||$('#arenaInfo').open)return
  if(e.code==='Escape'&&playing){releaseMouse();return}
  if(playing&&!g.time&&e.code==='Enter'&&!$('#again').disabled){$('#again').click();return}
  if(!playing){
@@ -938,7 +955,7 @@ const visibleTrail=[],trailTip=[0,0,0,0]
 const chaseAim=4
 let last=0,frame=0,previousPick=0,previousScore=0
 function render(t){
- if(!playing&&!inspecting&&t-last<30)return
+ if(!playing&&!inspecting){last=t;return}
  if(photo.active){photo.draw();return}
  if(paused||document.hidden&&!socket&&!room){last=t;return}
  if(inspecting&&studioDraw&&!$('#studio').hidden){

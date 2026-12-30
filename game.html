@@ -245,19 +245,38 @@ body:not(.menu) #sound{position:absolute;left:0}
 #photoStart{margin:8px 0}
 #hud.minimal:not(.finished) :is(#speed,#score,#inventory,#clock,#power,#look,#fppTip){display:none}
 @media(min-width:761px){#hud:has(#fppTip:not([hidden])) #speed{bottom:3%}}
+/*menu*/
 </style>
 <div id="photobar" hidden><button id="photoAngle" title="Cycle viewpoints (C)">Quarter</button><label>Field of view<input type="range" min="24" max="92" value="46" id="lens"></label><label>Roll<input type="range" min="-28" max="28" value="0" id="tilt"></label><button id="saveShot">Save PNG</button><button id="resumeShot">Resume</button></div>
 <canvas hidden id="studio"></canvas><button hidden id="backBay">Back to grid</button>
 <canvas id="world"></canvas>
 <header><div><svg viewBox="0 0 42 28"><path d="M0 26 14 2h8L8 26zm12 0L26 2h8L20 26zm12 0 10-17h8L32 26z"/></svg>SLIPLINE</div>
 <span id="zoomPad"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button></span>
-<button id="bay">Garage</button><button id="config">Settings</button><button id="home" aria-label="Leave race" hidden>Exit</button>
+<button id="config">Settings</button><button id="home" aria-label="Leave race" hidden>Exit</button>
 <button id="sound" aria-label="Toggle audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
 <button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></header>
-<main><div id="picker"><label></label></div><h1>CHERRYWOOD <br><span>JAPAN</span></h1><div id="hint"></div><div id="premise">Cut off rivals with your light trail.</div><button id="mode">Timed · 1 min · 2 CPU　⇄</button>
-<nav><button id="solo" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2q0-6 8-6t8 6v2"/></svg>Quick play</button><button id="net" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2q0-6 7-6t7 6v2M16 3q7 4 0 8m1 3q5 0 5 7"/></svg>Multiplayer</button></nav>
-<input hidden id="room" placeholder="Room code, link, or blank to host" autocapitalize="characters" autocomplete="off" aria-label="Room code">
-<button id="start"><svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M5 2 22 12 5 22Z"/></svg>PLAY</button><div id="note" role="status"></div><button id="publicRoom" hidden>Local server · 10 seats</button></main>
+<main>
+ <nav aria-label="Main menu">
+  <button id="solo" aria-pressed="true">Play</button>
+  <button id="net" aria-pressed="false">Online</button>
+  <button id="openGarage">Garage</button>
+  <button id="openSettings">Settings</button>
+ </nav>
+ <section class="tiles">
+  <div class="launch tile">
+   <button id="start"><strong>Quick<br> Play</strong><em><svg viewBox="0 0 20 20"><path d="M4 2 18 10 4 18Z"/></svg><span>Play now</span></em></button>
+   <input hidden id="room" placeholder="Room code or blank to host" autocapitalize="characters" autocomplete="off" aria-label="Room code">
+   <button id="publicRoom" hidden>Local server · 10 seats</button>
+  </div>
+  <button id="multiplayer" class="tile"><strong>Multiplayer</strong><small>Host or join a room</small></button>
+  <button id="bay" class="tile"><strong>Garage</strong><small id="ride"></small></button>
+  <button id="arena" class="tile"><small><svg viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z"/><circle cx="12" cy="9" r="3"/></svg> Arena</small><h1>CHERRYWOOD JAPAN</h1></button>
+  <button id="mode" class="tile" aria-label="Race rules"></button>
+  <button id="controls" class="tile"><strong>Controls</strong><svg viewBox="0 0 80 54"><path d="M27 9C17 4 10 9 7 20L3 39Q2 55 16 46L26 36H54L64 46Q78 55 77 39L73 20Q70 4 53 9Z"/><path d="M16 23H32M24 15V31M53 26h4M61 19h4"/></svg></button>
+ </section>
+ <div id="note" role="status"></div>
+</main>
+<dialog id="arenaInfo"><form method="dialog"><small>Cherrywood Japan</small><h2>Arena</h2><div id="picker"><label></label></div><p id="hint"></p><p>Cut off rivals with your light trail.</p><button class="primary">Done</button></form></dialog>
 <dialog id="settings"><form method="dialog">
 <small>SLIPLINE / BLACKOUT</small><h2 id="panelTitle">Settings</h2>
 <label for="tier">Graphics</label>
@@ -292,7 +311,7 @@ body:not(.menu) #sound{position:absolute;left:0}
  <button id="copy">Copy invite link</button>
  <button id="cancel">Leave room</button>
 </dialog>
-<canvas id="layout" width="240" height="240" aria-label="Arena plan"></canvas><div id="garage"><button id="leftBike" aria-label="Previous bike"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><div aria-live="polite"><div id="bikeName"></div><small id="className"></small></div><button id="rightBike" aria-label="Next bike"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button></div><footer><div><kbd>A</kbd> <kbd>D</kbd> Steer</div><div><kbd>Shift</kbd> Drift</div><div><kbd>C</kbd> Boost</div><div><kbd>Space</kbd> Jump</div><div><kbd>P</kbd> Pause</div><div>Drag to rotate　 /　 Scroll to zoom in a race</div></footer>
+<canvas id="layout" width="240" height="240" aria-label="Arena plan"></canvas><div id="garage"><button id="leftBike" aria-label="Previous bike"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><div aria-live="polite"><div id="bikeName"></div><small id="className"></small></div><button id="rightBike" aria-label="Next bike"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button></div><footer><div><kbd>A</kbd> <kbd>D</kbd> Steer</div><div><kbd>Shift</kbd> Drift</div><div><kbd>C</kbd> Boost</div><div><kbd>Space</kbd> Jump</div><div><kbd>P</kbd> Pause</div><div>Scroll to zoom in a race</div></footer>
 <section id="hud" hidden><div id="rush" hidden></div><div id="inventory"></div><div id="power"></div><div id="look" hidden></div><div id="clock"></div><div id="score"><canvas id="radar" aria-label="Toggle map size (M)" width="560" height="560"></canvas><div id="stats"></div></div><div id="speed"><div id="instruments"><div id="gear"></div><div id="tach"></div><b></b> <span id="unit">KM/H</span><small id="jump"></small></div><div id="tank"><div id="tankLabel">BOOST <span id="refill"></span><span id="fuel"></span></div><div id="tankTrack"><div id="charge"></div></div></div></div><div id="message"></div><div id="fppTip" hidden><strong>CAMERA &amp; MAP</strong><div class="desktopHelp">Click for free look · <kbd>Esc</kbd> releases cursor<br>Scroll or use <kbd>+</kbd><kbd>−</kbd> to zoom in or out<br><kbd>F</kbd> First person (FPP)　 <kbd>M</kbd> Expand / shrink map</div><div class="touchHelp">+ / − Zoom in or out · F First person · M Map<br>Max zoom for FPP · Tap map to resize</div></div><div id="finish" hidden><div id="board"></div><div id="actions"><button id="again">Rematch</button><button id="replay">Replay</button><button id="toMenu">Menu</button></div></div></section>
 <div id="touch" hidden><button data-k="1">◀</button><button data-k="2">▶</button><button data-k="256">Drift</button><button data-k="8" aria-label="Slow down">S</button><button data-k="32" aria-label="Accelerate">W</button><button data-k="64">Zoned</button><button data-k="16">Hop</button><button data-k="4">Boost</button></div>
 <script>/*game*/</script></html>
