@@ -316,7 +316,7 @@ for(const [keys,force] of [[8,-34],[128,-53],[32,20-2.3-.0026*32**2]]){
  move(bike,keys,step)
  assert(Math.abs(bike.v-(32+force*step/(1.25*1.25)))<1e-8)
 }
-for(const [keys,target] of [[0,40/3.6],[32,160/3.6],[4,54.75]]){
+for(const [keys,target] of [[0,80/3.6],[32,160/3.6],[4,54.75]]){
  const bike=Object.assign(spawn(0),{v:target,energy:1})
  move(bike,keys,step)
  assert.equal(bike.v,target)
@@ -330,9 +330,9 @@ for(const input of [0,32,32,32,32,32,32,0,0,0,0,0,0]){
  for(let tick=0;tick<60;tick++)move(throttle,input,step)
  speeds.push(Math.round(throttle.v*3.6))
 }
-assert.equal(speeds[0],40)
+assert.equal(speeds[0],80)
 assert.equal(speeds[6],160)
-assert.equal(speeds[12],40)
+assert.equal(speeds[12],80)
 for(let i=1;i<=6;i++)assert(speeds[i]>=speeds[i-1]&&speeds[i]-speeds[i-1]<50)
 for(let i=7;i<=12;i++)assert(speeds[i]<=speeds[i-1])
 console.log('Rolling start, gradual W acceleration and coast-down passed',speeds.join(' '))

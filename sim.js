@@ -1,6 +1,6 @@
 import {available,powerMask,recharge,carryCooldowns,zonedSeconds} from './powers.js'
-import {settings} from './rules.js'
-import {ride,brakeDeceleration,minimumSpeed} from './handling.js'
+import {settings,trailLife} from './rules.js'
+import {ride,brakeDeceleration,cruiseSpeed} from './handling.js'
 import {conditions,setRoad} from './road.js'
 import {blocked,edge,maps} from './maps.js'
 export const colors=['#ffdd08','#ff337e','#ff941a','#b07aff','#baff26','#18edff','#388aff','#27ffa1','#ff4945','#ff6dfd']
@@ -21,7 +21,7 @@ export const step=1/60
    }
    a=angle
   }
-  return {map,gear:0,manual:0,previousPaddle:0,rev:0,shift:0,down:false,cut:0,tc:0,load:0,compression:0,grade:0,held:0,queued:0,hop:true,hopCD:0,boostCD:0,zoned:false,brake:0,hard:false,pressure:0,roll:0,rollRate:0,pitch:0,yaw:0,slip:0,drift:0,driftDir:0,driftCharge:0,reason:'',out:false,elimOrder:0,keys:0,think:0,id,x:-Math.sin(a)*r,z:Math.cos(a)*r,a:a+.13,v:minimumSpeed,turn:0,energy:1,boost:false,air:0,vy:0,shield:2,dead:0,score,deaths,trail:[]}
+  return {map,gear:0,manual:0,previousPaddle:0,rev:0,shift:0,down:false,cut:0,tc:0,load:0,compression:0,grade:0,held:0,queued:0,hop:true,hopCD:0,boostCD:0,zoned:false,brake:0,hard:false,pressure:0,roll:0,rollRate:0,pitch:0,yaw:0,slip:0,drift:0,driftDir:0,driftCharge:0,reason:'',out:false,elimOrder:0,keys:0,think:0,id,x:-Math.sin(a)*r,z:Math.cos(a)*r,a:a+.13,v:cruiseSpeed,turn:0,energy:1,boost:false,air:0,vy:0,shield:2,dead:0,score,deaths,trail:[]}
  }
  export function game(map=0,lives=0,options={},humans=1){
   map=0
@@ -140,15 +140,14 @@ export const step=1/60
   const wantDrift=lvl>=2&&!danger&&steer>0&&p.v>24&&Math.abs(Math.sin(diff))>.62
   return steer|jump|(p.zoned&&danger&&!jump&&!g.slow?64:0)|(wantBoost?4:0)|(wantGas?32:0)|(wantDrift?256:0)
  }
- // Normals point toward free space. Deflect straight hits slightly so the
- // rebound clears the bike's incoming trail even at minimum speed.
+ // Return half the normal component and redirect the rest along the surface.
  function bounce(p,nx,nz){
   const dx=Math.sin(p.a-p.slip),dz=-Math.cos(p.a-p.slip)
   const inward=dx*nx+dz*nz
   if(inward>=0)return
   const tangent=dz*nx-dx*nz
-  const side=(Math.sign(tangent)||1)*Math.max(.43,Math.abs(tangent))
-  const outward=Math.max(.08,Math.sqrt(Math.max(0,1-side*side)))
+  const outward=Math.max(.04,-inward*.5)
+  const side=(Math.abs(tangent)<1e-6?1:Math.sign(tangent))*Math.sqrt(1-outward*outward)
   const heading=Math.atan2(nx*outward-nz*side,-nz*outward-nx*side)
   p.a+=Math.atan2(Math.sin(heading-p.a),Math.cos(heading-p.a))
   p.yaw=p.slip=0
@@ -212,7 +211,7 @@ export const step=1/60
   }
   updatePickups(g)
   g.time=Math.max(0,g.time-step)
-  const trailLife=g.trailLife||7
+  const lifetime=g.trailLife??trailLife
   for(let p of g.bikes){
    if(p.out)continue
    if(p.dead>0){p.dead-=step;if(p.dead<=0)Object.assign(p,spawn(p.id,p.score,p.deaths,g.map,g.bikes,g.bikes.length),carryCooldowns(p));continue}
@@ -230,7 +229,7 @@ export const step=1/60
   for(const p of g.bikes){
    if(p.dead||p.out)continue
    const t=p.trail
-   while(t.length&&t[0][2]-g.time>trailLife)t.shift()
+   while(t.length&&t[0][2]-g.time>lifetime)t.shift()
    if(p.v>0&&(!t.length||t.at(-1)[2]-g.time>.049))t.push([p.x,p.z,g.time,p.boost?1:0])
   }
   for(let p of g.bikes){

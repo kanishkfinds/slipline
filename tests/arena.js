@@ -3,7 +3,7 @@ import {maps,edge,blocked,ground} from '../maps.js'
 import {game,tick} from '../sim.js'
 
 assert.deepEqual(maps.map(m=>m.name),['Cherrywood Japan'])
-assert.equal(edge,112.5)
+assert.equal(edge,225)
 const fresh=game()
 assert.deepEqual([fresh.mode,fresh.time,fresh.bots,fresh.bikes.length],['timed',60,2,3])
 assert.equal(game(9,0,{mode:'rush'}).map,0)
@@ -51,14 +51,16 @@ for(const [x,z,w] of [...maps[0].blocks,...maps[0].posts]){
  const g=game(0,0,{bots:0}),p=g.bikes[0]
  Object.assign(p,{x:x-w/2-.51,z,a:Math.PI/2,shield:0})
  tick(g,[0])
- assert(!p.dead&&Math.sin(p.a)<0&&!blocked(0,p.x,p.z))
+ assert(!p.dead&&Math.abs(Math.sin(p.a)+.5)<1e-6&&!blocked(0,p.x,p.z))
 }
 for(const input of [0,8,128]){
  const g=game(0,0,{bots:0}),p=g.bikes[0]
- assert.equal(p.v,40/3.6)
+ assert.equal(p.v,80/3.6)
  for(let i=0;i<300;i++)tick(g,[input])
- assert.equal(p.v,40/3.6)
+ assert.equal(p.v,(input?40:80)/3.6)
  assert.equal(p.deaths,0)
+ const age=p.trail[0][2]-g.time
+ assert(age<=3.5&&age>=3.45-1e-8)
 }
 console.log('Obstacle rebounds and minimum cruising speed passed')
 

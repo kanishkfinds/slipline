@@ -7,7 +7,8 @@ const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
 const gravity=17.5
 // Speeds in m/s. Boost retains its original three-second power curve.
 const throttleSpeed=160/3.6
-export const minimumSpeed=throttleSpeed/4
+export const cruiseSpeed=throttleSpeed/2
+const minimumSpeed=throttleSpeed/4
 export const boostSpeed=54.75 // m/s, 197.1 km/h
 const previousMass=1.25
 const mass=previousMass*1.25
@@ -59,7 +60,7 @@ export function ride(p,k,dt,c=null){
    }else{
      // Separate rolling drag from scrub under load. Releasing boost
      // leaves a coast phase rather than snapping back to cruise speed.
-     const cruise=p.boost?boostSpeed:k&32?throttleSpeed:minimumSpeed
+     const cruise=p.boost?boostSpeed:k&32?throttleSpeed:cruiseSpeed
      const drag=2.3+.0026*v*v
      const scrub=Math.abs(p.yaw)*v*(drifting?.03:.083+.29*Math.abs(p.slip))
      const drive=clamp((cruise-v)*(p.boost?3.6:2.5)+2.3+.0026*cruise*cruise,0,p.boost?83:20)

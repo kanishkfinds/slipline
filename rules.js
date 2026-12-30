@@ -9,6 +9,7 @@ export const botStyles=['Balanced','Hunter','Evasive']
 export function formatTime(minutes){
  return minutes<1?Math.round(minutes*60)+' sec':minutes+' min'
 }
+export const trailLife=3.5
 export function settings(options={},humans=1){
  const mode=Object.hasOwn(modes,options.mode)?options.mode:'timed'
  const minutes=times.includes(options.minutes)?options.minutes:quickPlay.minutes
@@ -16,6 +17,5 @@ export function settings(options={},humans=1){
  const bots=Math.min(10-humans,Math.max(mode==='survival'&&humans===1?1:0,requested))
  const level=levels[options.level]&&Number.isInteger(options.level)?options.level:1
  const botStyle=botStyles[options.botStyle]&&Number.isInteger(options.botStyle)?options.botStyle:0
- const trailLife=7
  return {mode,duration:Math.round(minutes*60),lives:mode==='survival'?5:0,bots,level,botStyle,trailLife}
 }

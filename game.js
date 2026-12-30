@@ -5,7 +5,7 @@ import {platform as portal,track} from './platform.js'
 import {padInput,steering} from './controls.js'
 import {raceRenderer,openStudio,presets} from './engine.js'
 import {cockpit} from './cockpit.js'
-import {quickPlay,modes,times,levels,botStyles,formatTime} from './rules.js'
+import {trailLife,quickPlay,modes,times,levels,botStyles,formatTime} from './rules.js'
 import {openRoom,roomCode} from './rooms.js'
 import {Orbit} from './orbit.js'
 import {follow} from './handling.js'
@@ -150,8 +150,8 @@ function lights(m,col){
  for(let x of [-1,1])flare(m,col,x,.02,0,1.68,1.17,.52,true)
 }
 
-// Long Walls keeps 14 seconds at 20 samples/s, plus the interpolated tip.
-const trailCapacity=288
+// Twenty samples per second plus the endpoints and interpolated tip.
+const trailCapacity=Math.ceil(trailLife*20)+3
 function ribbon(color){
  let geo=new T.BufferGeometry(),points=new Float32Array(trailCapacity*4*3),uv=[],indices=[]
  for(let i=0;i<trailCapacity;i++){
@@ -159,7 +159,7 @@ function ribbon(color){
  for(let j=0;j<3&&i;j++){let k=i*4+j;indices.push(k-4,k,k+1,k-4,k+1,k-3)}
  }
  geo.setIndex(indices);geo.setAttribute('position',new T.BufferAttribute(points,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
- let m=new T.Mesh(geo,new T.ShaderMaterial({uniforms:{tint:{value:new T.Vector3(...color.slice(1).match(/../g).map(v=>parseInt(v,16)/255))},time:{value:0},life:{value:7}},transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,vertexShader:`
+ let m=new T.Mesh(geo,new T.ShaderMaterial({uniforms:{tint:{value:new T.Vector3(...color.slice(1).match(/../g).map(v=>parseInt(v,16)/255))},time:{value:0},life:{value:trailLife}},transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,vertexShader:`
  varying vec2 v;varying float dist;
  void main(){v=uv;dist=distance(cameraPosition,position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`
  varying vec2 v;varying float dist;uniform vec3 tint;uniform float time;
@@ -171,7 +171,7 @@ function ribbon(color){
  gl_FragColor=vec4(c,clamp(fract(v.x)*4.,0.,1.)*min(1.,dist*.4));
  }`}))
  m.frustumCulled=false
- m.draw=(t,time,life=7)=>{
+ m.draw=(t,time,life=trailLife)=>{
  let n=0
  m.material.uniforms.life.value=life
  for(let i=0;i<t.length;i++){
@@ -267,7 +267,7 @@ function wake(color){
  for(let k=2;k<trailCapacity*2;k+=2)indices.push(k-2,k-1,k,k-1,k+1,k)
  geo.setIndex(indices);geo.setAttribute('position',pos);geo.setAttribute('uv',uv)
  const m=new T.Mesh(geo,new T.ShaderMaterial({
- uniforms:{tint:{value:new T.Color(color)},now:{value:0},life:{value:7}},transparent:true,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false,
+ uniforms:{tint:{value:new T.Color(color)},now:{value:0},life:{value:trailLife}},transparent:true,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false,
  vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`varying vec2 v;uniform vec3 tint;uniform float now;uniform float life;
  void main(){
@@ -280,7 +280,7 @@ function wake(color){
  }`
  }))
  m.frustumCulled=false
- m.draw=(t,time,life=7)=>{
+ m.draw=(t,time,life=trailLife)=>{
  let k=0
  m.material.uniforms.life.value=life
  for(let i=0;i<t.length;i++){
@@ -663,7 +663,7 @@ function sync(data){
  if(reset&&socket){resetRoundView();running=true;portal("gameplayStart")}
  g.time=data.time;g.slow=data.slow
  g.items.forEach((v,i)=>Object.assign(v,data.items[i]))
- const life=g.trailLife||7
+ const life=g.trailLife??trailLife
  data.bikes.forEach((b,i)=>{
  let p=g.bikes[i],t=p.trail
  const tails=b.tails||(b.tail?[b.tail]:[])
@@ -935,7 +935,7 @@ function watched(){return g.bikes[id].out?g.bikes.find(b=>!b.dead)||g.bikes[id]:
 // material shaders. Only one local light is needed even with ten riders.
 const reflectedColor=new T.Color()
 function lightFromTrail(p,dt){
- const uniforms=floorMat.uniforms,life=g.trailLife||7
+ const uniforms=floorMat.uniforms,life=g.trailLife??trailLife
  let near=12*12
  reflectedColor.set(0)
  for(const b of g.bikes){
@@ -1071,7 +1071,7 @@ function render(t){
  trailTip[0]=tx;trailTip[1]=tz;trailTip[2]=g.time;trailTip[3]=b.boost?1:0
  visibleTrail.push(trailTip)
  }
- trail.draw(visibleTrail,g.time,g.trailLife||7);bikes[b.id].strip.draw(visibleTrail,g.time,g.trailLife||7)
+ trail.draw(visibleTrail,g.time,g.trailLife??trailLife);bikes[b.id].strip.draw(visibleTrail,g.time,g.trailLife??trailLife)
  }
  sparks.update(dt*(g.slow ? .5 : 1))
  $("#instruments").hidden=first&&Math.abs(orbit.yaw)<.7
