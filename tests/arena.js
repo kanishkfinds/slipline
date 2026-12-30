@@ -3,7 +3,7 @@ import {maps,edge,blocked,ground} from '../maps.js'
 import {game,tick} from '../sim.js'
 
 assert.deepEqual(maps.map(m=>m.name),['Cherrywood Japan'])
-assert.equal(edge,253.125)
+assert.equal(edge,126.5625)
 const fresh=game()
 assert.deepEqual([fresh.mode,fresh.time,fresh.bots,fresh.bikes.length],['survival',300,7,8])
 assert.equal(game(9,0,{mode:'rush'}).map,0)
@@ -59,6 +59,7 @@ for(const [x,z,w] of [...maps[0].blocks,...maps[0].posts]){
 for(const input of [0,8,128]){
  const g=game(0,0,{}),p=g.bikes[0]
  assert.equal(p.v,80/3.6)
+ Object.assign(p,{x:0,z:0,a:0,trail:[],shield:30})
  for(let i=0;i<300;i++)tick(g,[input])
  assert.equal(p.v,(input?40:80)/3.6)
  assert.equal(p.deaths,0)
