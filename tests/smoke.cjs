@@ -13,19 +13,13 @@ await p.addInitScript(()=>{
 })
 await p.goto('http://localhost:4173/')
 const click=id=>p.evaluate(id=>document.getElementById(id).click(),id)
-assert.match(await p.textContent("#mode"),/^Timed · 1 min · 2 CPU/)
-assert.deepEqual(await p.locator("#rule option").allTextContents(),["Timed","Survival"])
+assert.equal(await p.locator("#mode,#options").count(),0)
+assert.deepEqual(await p.locator("#survival strong,#teams strong").allTextContents(),["5 Lives","4v4"])
 assert.equal(await p.locator("#picker button").count(),0)
 assert.match(await p.textContent("h1"),/CHERRYWOOD JAPAN/)
 for(let i=0;i<2;i++){
- await click('mode')
- const mode=await p.evaluate(i=>{
- const r=document.querySelector('#rule')
- r.selectedIndex=i;r.dispatchEvent(new Event('change'))
- document.querySelector('#options form').requestSubmit()
- return r.value
- },i)
- await click('start')
+ const mode=['survival','teams'][i]
+ await click(mode)
  await p.waitForFunction(m=>window.modeSelected===m&&document.querySelector('#clock').textContent.length>0,mode)
  const tip=await p.locator('#fppTip').boundingBox()
  assert.equal(tip?.height,p.viewportSize().height/4)

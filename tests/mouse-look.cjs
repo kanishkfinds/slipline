@@ -8,7 +8,7 @@ const assert=require('node:assert/strict')
   p.on('pageerror',e=>errors.push(e.message))
   await p.addInitScript(()=>{
    localStorage.setItem('slipline.blackout','{"tier":0}')
-   localStorage.setItem('slipline.prefs.v1',JSON.stringify({map:11,solo:{mode:'timed',bots:1}}))
+   localStorage.setItem('slipline.prefs.v1',JSON.stringify({map:11}))
   })
   await p.goto('http://localhost:4173/')
   await p.click('#start')

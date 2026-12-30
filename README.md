@@ -2,9 +2,7 @@
 
 **[▶ Play Slipline 2.0 in your browser](https://kanishkfinds.github.io/slipline/)**
 
-Cut off other riders with your light trail, jump their walls and drift through tight turns. Select **Play** to start. Adjust the rules just above Quick play.
-
-Quick play starts a **one-minute Timed match against two CPU riders**. Valid saved settings carry over between visits.
+Cut off other riders with your light trail, jump their walls and drift through tight turns. Choose **5 Lives** or **4v4**. **Quick Match** starts one of the two at random.
 
 Open [index.html](index.html) in a WebGL 2 browser to play offline. For a local server with the optional WebGPU garage, run these commands with Node 22 and visit [localhost](http://localhost:4173).
 
@@ -20,8 +18,6 @@ npm start
 **Standard gamepad** uses the left stick or D-pad, RT for throttle, LT or B to slow down, A for boost, X for drift, Y for Hop and LB for Zoned. On phones, use the on-screen buttons and drag the open track area to look around.
 
 ## Driving and photography
-
-**Road conditions** in match setup offers the arena default, changing weather, dry pavement, a wet surface after rain, and steady rain. In changing weather the pavement dries gradually after a storm. Wet surfaces lengthen braking and widen loaded turns. The room host determines the conditions in multiplayer.
 
 | Control | Action |
 | --- | --- |
@@ -47,25 +43,22 @@ See the [audit](docs/AUDIT.md), [architecture](docs/ARCHITECTURE.md), [graphics 
 
 GitHub Pages serves static files over HTTPS (it does not run Node.js servers), so online matches use **PeerJS / WebRTC room codes** directly between players—no custom backend server is required:
 
-1. Switch to **Multiplayer**, adjust **Mode / Time / CPU riders / Skill / Style**, and click **Create Room**.
+1. Open **Online**, select a mode card, choose the number of human riders including yourself, and click **Create Room**.
 2. Share the 7-character room code or click **Copy invite link** (`#room=XXXXXXX`).
 3. Each friend opens the link (or enters the code) and clicks **Join Room**. Rounds rematch automatically until someone exits.
 
-For a 10-player local WebSocket lobby instead, run `npm ci && npm start` and open [localhost:4173](http://localhost:4173) (`Local server · 10 seats`).
+For a local WebSocket lobby, run `npm ci && npm start`, open [localhost](http://localhost:4173), choose **Online**, pick a mode and click **Local server**.
 
-## Match Setup & Game Modes
+## Modes
 
-Click the mode button on the title screen to customize:
-- **Game Time**: 30 seconds, 1, 2, 3, 5, 10, or 15 minutes.
-- **CPU riders** range from zero to nine in Quick play. Solo Survival requires at least one opponent. Online rooms support two to four humans and up to ten total riders.
-- **CPU Skill & Style**: Rookie, Regular, Expert, or Ace difficulty, with Balanced, Hunter, or Evasive behavior.
-- **Timed** rewards the most KOs. **Survival** gives each rider five lives. The last rider wins, or the rider with the most lives when time expires. KOs break ties.
+- **5 Lives** gives every rider five lives. The last rider standing wins. After five minutes the most lives wins, with KOs breaking ties.
+- **4v4** pits Blue against Red for five minutes. CPU riders fill empty seats. Cross teammate trails safely, avoid your own and enemy trails, and earn KOs for your team. The highest team score wins. Equal scores are a draw.
 
-The only arena is **Cherrywood Japan**, a circular course 450 m across with blossom groves and a flat meadow.
+The only arena is **Cherrywood Japan**, a circular course 675 m across with blossom groves and a flat meadow.
 
 ## Garage
 
-Use the arrows below the bike or the keyboard left and right arrows to choose a model. Drag the bike to rotate it. Phantom uses a black carbon shell with cyan trim, Inferno pairs orange accents with exposed hardware, Spectre combines black panels with violet trim, and Raven has crimson open hubs. Select Garage for a rotating inspection view. All four have the same handling for fair matches. The paint and pose follow your bike choice online, while light strips and trails use your slot color.
+Use the arrows below the bike or the keyboard left and right arrows to choose a model. Drag the bike to rotate it. Phantom uses a black carbon shell with cyan trim, Inferno pairs orange accents with exposed hardware, Spectre combines black panels with violet trim, and Raven has crimson open hubs. Select Garage for a rotating inspection view. All four have the same handling for fair matches. In 4v4 your bike and trail use the team color.
 
 ## Riding
 

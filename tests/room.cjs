@@ -40,11 +40,9 @@ const assert=require('node:assert/strict')
    return p
   }))
   const [host,...guests]=pages
-  await host.evaluate(()=>document.querySelector('#mode').click())
-  await host.selectOption('#rule','timed')
+  await host.click('#teams')
   await host.selectOption('#seats','4')
-  assert.equal(await host.inputValue('#bots'),'0')
-  await host.evaluate(()=>{document.querySelector('#options form').requestSubmit();document.querySelector('#start').click()})
+  await host.click('#start')
   await host.waitForFunction(()=>!document.querySelector('#copy').hidden)
   const code=await host.textContent('#pin')
   for(const p of guests){

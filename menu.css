@@ -1,5 +1,6 @@
 .menu{
  --poster:url(assets/menu.webp);
+ --teams:url(assets/teams.webp);
  --land:url(assets/cherrywood.webp);
  --grid:min(84vw,146vh,1660px);
  --ice:#42f4ff;
@@ -33,7 +34,7 @@ main nav button:is(:hover,:focus-visible){
  color:var(--ice);background:#18183b;box-shadow:inset 0 -.32cqw var(--ice);
 }
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:25cqw 12.4cqw;gap:.8cqw}
-.tiles .tile,#mode.tile{
+.tiles .tile{
  position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;
  margin:0;border:0;border-radius:0;padding:1.45cqw;background:var(--paper);color:var(--ink);
  font:1.12cqw/1.4 body;transition:transform .16s,box-shadow .16s;
@@ -41,7 +42,7 @@ main nav button:is(:hover,:focus-visible){
 .tile:before{
  content:"";position:absolute;background:#ef327f;left:0;top:1.45cqw;width:.33cqw;height:2.5cqw;
 }
-.tiles strong,#mode:before{
+.tiles strong{
  display:block;text-transform:uppercase;font:2.83cqw/1 title;letter-spacing:-.02em;
 }
 .tiles small{display:block;font:1.19cqw body;margin-top:.38cqw}
@@ -66,14 +67,25 @@ main nav button:is(:hover,:focus-visible){
 #start span{color:inherit;transform:skew(12deg)}
 #start svg{width:1.3cqw;height:1.3cqw;fill:currentColor;stroke:none}
 #start:is(:hover,:focus-visible) em{box-shadow:0 0 1.6cqw #42f4ff88}
-:is(#controls,#mode.tile):enabled:is(:hover,:focus-visible){
+:is(#controls):enabled:is(:hover,:focus-visible){
  background:linear-gradient(120deg,#191b38,#343960);color:white;
 }
-#controls:is(:hover,:focus-visible) svg,#mode:enabled:is(:hover,:focus-visible):after{color:var(--ice)}
-#multiplayer{
+#controls:is(:hover,:focus-visible) svg{color:var(--ice)}
+#survival{
  color:white;background:linear-gradient(#100a37ba,transparent 50%),var(--poster) left bottom/201% 201%;
 }
-#bay{background:linear-gradient(#fffffff5,transparent 45%),var(--poster) right bottom/201% 201%}
+#teams{color:white;background:var(--teams) center/cover}
+#bay{background:linear-gradient(90deg,#f9faff 29%,#f9faffda 36%,transparent 55%),var(--poster) right 89%/144% auto}
+#bay strong,#ride{text-shadow:0 1px 4px white}
+.online .tile[aria-pressed=true]{outline:.32cqw solid var(--ice);outline-offset:-.32cqw}
+.online .tile:disabled{opacity:.7;cursor:default}
+#seats{position:absolute;right:4%;top:33%;padding:.65cqw 0;font:1.25cqw body;color:white;background:#10112be8;border:1px solid #ffffff38;width:30%}
+#teamScore{position:absolute;top:5%;left:50%;transform:translateX(-50%);display:flex;justify-content:space-between;width:clamp(242px,25vw,390px);pointer-events:none}
+#teamScore span{font:clamp(16px,1.65vw,26px) title;color:white;padding:4px 10px;transform:skew(-7deg)}
+#blueScore{background:#124ee4}
+#redScore{background:#db1328}
+@media(max-width:850px){#teamScore{top:10%}}
+@media(max-aspect-ratio:5/4){#seats{font-size:2.6cqw;padding:1cqw 0;right:4%}}
 #ride:before{content:"";display:inline-block;width:.8em;height:.8em;background:var(--cyan);margin-right:.5em;transform:skew(-12deg)}
 #arena{color:white;justify-content:center;background:linear-gradient(90deg,#17132bf5,transparent 85%),var(--land) center/cover}
 #arena small{display:flex;align-items:center;gap:.5cqw;text-transform:uppercase;letter-spacing:.18em;color:var(--ice)}
@@ -81,15 +93,11 @@ main nav button:is(:hover,:focus-visible){
 #arena h1{font:3.5cqw/1 title;margin:.5cqw 0 0;transform:none}
 #arena br{display:none}
 #arena span{color:white}
-#mode.tile{gap:0;padding-right:6.5cqw;box-shadow:inset .33cqw 0 #ef327f}
-#mode:before{content:'Race rules';position:static;width:auto;height:auto;background:none;white-space:nowrap;margin-bottom:.7cqw}
-#mode:after,#controls svg{position:absolute;right:1.4cqw;bottom:1.2cqw;width:5cqw;height:5cqw;color:#535572}
-#mode:after{content:"";background:linear-gradient(currentColor,currentColor) center 20%/90% 6% no-repeat,linear-gradient(currentColor,currentColor) center center/90% 6% no-repeat,linear-gradient(currentColor,currentColor) center 80%/90% 6% no-repeat,radial-gradient(circle at 32% 22%,currentColor 10%,transparent 11%),radial-gradient(circle at 68% 50%,currentColor 10%,transparent 11%),radial-gradient(circle at 42% 78%,currentColor 10%,transparent 11%)}
+#controls svg{position:absolute;right:1.4cqw;bottom:1.2cqw;width:5cqw;height:5cqw;color:#535572}
 #controls svg{width:6cqw;stroke-width:5}
-.tiles .tile:is(:hover,:focus-visible,:focus-within):enabled,#mode.tile:enabled:is(:hover,:focus-visible),.tiles .launch:is(:hover,:focus-within){
+.tiles .tile:is(:hover,:focus-visible,:focus-within):enabled,.tiles .launch:is(:hover,:focus-within){
  transform:scale(1.025);box-shadow:0 0 0 .25cqw var(--ice),0 1cqw 3cqw #07092266;z-index:1;
 }
-#mode:disabled{cursor:default;opacity:.78}
 #note{position:absolute;margin:.6cqw 0}
 .online #start strong{font-size:4cqw}
 .online #start{padding-bottom:6cqw}
@@ -112,18 +120,17 @@ main nav button:is(:hover,:focus-visible){
  main nav{width:100%;margin-bottom:1.6cqw}
  main nav button{font-size:3.6cqw;padding:1.4cqw 0}
  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:40cqw 38cqw 19cqw 19cqw;gap:1.6cqw}
- .tiles .tile,#mode.tile{padding:2.5cqw;font-size:2.65cqw}
+ .tiles .tile{padding:2.5cqw;font-size:2.65cqw}
  .tiles .launch{padding:0;background-size:auto,100% 225%}
  .tile:before{top:2.5cqw;height:5cqw;width:.7cqw}
- .tiles strong,#mode:before{font-size:5.5cqw}
+ .tiles strong{font-size:5.5cqw}
  .tiles small{font-size:2.8cqw}
  #start{padding:4cqw}
  #start strong{font-size:10cqw}
  #start em{font-size:3.6cqw;padding:1.4cqw 3.2cqw}
  #start svg{width:3cqw;height:3cqw}
  #arena h1{font-size:6cqw}
- #mode.tile{gap:0;padding-right:12cqw}
- #controls svg,#mode:after{width:10cqw;height:9cqw;right:2.5cqw}
+ #controls svg{width:10cqw;height:9cqw;right:2.5cqw}
  .online #start strong{font-size:6cqw}
  .online #start{padding-bottom:10cqw}
  #room,#publicRoom{font-size:2.65cqw;left:4cqw;padding:1.1cqw}
@@ -140,14 +147,14 @@ main nav button:is(:hover,:focus-visible){
  main{top:56%}
  .menu footer{display:none}
 }
-@media(prefers-reduced-motion:reduce){.tiles .tile,#mode.tile{transition:none}}
+@media(prefers-reduced-motion:reduce){.tiles .tile{transition:none}}
 @media(max-aspect-ratio:3/5) and (min-height:640px){
  main{top:53%}
  main nav button{font-size:4.4cqw;padding:2.7cqw 0}
  .tiles{grid-template-rows:49cqw 49cqw 24cqw 24cqw;gap:2cqw}
  .tiles .launch{background-size:auto,100% 201%}
- .tiles strong,#mode:before{font-size:6.2cqw}
- .tiles small,#mode.tile{font-size:3.2cqw}
+ .tiles strong{font-size:6.2cqw}
+ .tiles small{font-size:3.2cqw}
  #start strong{font-size:12cqw}
  #start em{font-size:4.2cqw;padding:2cqw 4cqw}
  #room,#publicRoom{font-size:3cqw;padding:1.5cqw}

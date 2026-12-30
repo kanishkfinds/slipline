@@ -12,7 +12,7 @@ assert(p.air>1.4)
 let g=game()
 p=g.bikes[0]
 Object.assign(p,{x:0,z:.7,a:0,shield:0})
-g.bikes[1].trail=[[-3,0,61,0],[3,0,60.5,0]]
+g.bikes[1].trail=[[-3,0,301,0],[3,0,300.5,0]]
 tick(g,{0:0,1:0})
 assert(p.dead>0&&g.bikes[1].score===1)
 for(let i=0;i<100;i++)tick(g,{0:0})
@@ -71,7 +71,7 @@ for(let i=0;i<maps.length;i++){
 }
 g=game(1,5)
 Object.assign(g.bikes[0],{x:0,z:.7,a:0,shield:0,deaths:4})
-g.bikes[1].trail=[[-3,0,61],[3,0,60.5]]
+g.bikes[1].trail=[[-3,0,301],[3,0,300.5]]
 tick(g,{0:0})
 assert(g.bikes[0].out&&g.bikes[0].reason==='TRAIL HIT')
 g=game()
@@ -247,18 +247,34 @@ for(const [kind,[,,color]] of rides.entries()){
 }
 console.log('Tire spark ground contact, expiry and rider articulation passed')
 
-import {modes,times,levels,botStyles,settings} from './rules.js'
-assert.deepEqual(Object.keys(modes),['timed','survival'])
-assert(times.includes(.5)&&times.includes(15))
+import {modes,teamScores,levels,botStyles,settings} from './rules.js'
+assert.deepEqual(Object.keys(modes),['survival','teams'])
+assert.equal(settings({minutes:1}).duration,300)
+for(const humans of [1,2,4,8]){
+ const match=game(0,0,{mode:'teams'},humans)
+ assert.equal(match.bikes.length,8)
+ assert.equal(match.bots,8-humans)
+ assert.equal(match.lives,0)
+ assert.equal(match.duration,300)
+ const [blue,red,ally]=match.bikes
+ Object.assign(blue,{x:0,z:.6,a:0,shield:0})
+ ally.trail=[[-3,0,301],[3,0,300.5]]
+ tick(match,[0])
+ assert(!blue.dead)
+ red.trail=[[-3,0,301],[3,0,300.5]]
+ tick(match,[0])
+ assert(blue.dead)
+ assert.deepEqual(teamScores(match.bikes),[0,1])
+}
 assert.equal(levels.length,4)
 assert.equal(botStyles.length,3)
-assert.equal(settings({mode:'timed',minutes:.5,bots:99,level:3,botStyle:2},2).bots,8)
+assert.equal(settings({mode:'survival',minutes:.5,bots:99,level:3,botStyle:2},2).bots,8)
 for(let level=0;level<levels.length;level++)for(let botStyle=0;botStyle<botStyles.length;botStyle++){
- const sim=game(0,0,{mode:'timed',minutes:1,bots:3,level,botStyle})
+ const sim=game(0,0,{mode:'survival',minutes:1,bots:3,level,botStyle})
  for(let i=0;i<90;i++)tick(sim,{0:32})
  assert(sim.bikes.slice(1).every(b=>Number.isInteger(b.keys)))
 }
-console.log('Game modes, custom time, bot counts, bot skills and bot styles passed')
+console.log('Game modes, five-minute clock, bot counts, bot skills and bot styles passed')
 
 for(const dir of [1,2]){
  const drifter={...spawn(0),v:36}
@@ -294,7 +310,7 @@ for(let n=0;n<maps.length;n++){
   const match=game(n,0,{minutes:.5,bots:3})
   match.seed=48381
   let frame=0
-  while(match.time&&frame++<3602)tick(match,{0:frame%180<60?258:4})
+  while(match.time&&frame++<18002)tick(match,{0:frame%180<60?258:4})
   assert.equal(match.time,0)
   return match
  }
@@ -369,7 +385,7 @@ for(const mode of Object.keys(modes)){
  const start=match.time
  drive(119,84);assert(match.slow>0)
  drive(1,84);assert.equal(match.slow,0)
- assert(Math.abs(start-match.time-1)<1e-7)
+ assert(Math.abs(start-match.time-2)<1e-7)
  drive(147,84);assert(bike.boostCD>0&&!bike.energy)
  drive(1,84);assert(bike.energy===0&&!bike.boost&&!bike.hop)
  drive(29,84);assert(!bike.hop)
@@ -380,10 +396,10 @@ for(const mode of Object.keys(modes)){
  while(bike.dead&&match.time)drive(1,0)
  drive(1,20);assert(bike.boost&&bike.air)
 }
-for(const mode of ['timed','survival']){
+for(const mode of ['survival','teams']){
  const match=game(0,0,{mode,bots:1}),bike=match.bikes[0]
  Object.assign(bike,{v:12,x:0,z:.7,a:0,shield:0})
- match.bikes[1].trail=[[-3,0,61],[3,0,60.5]]
+ match.bikes[1].trail=[[-3,0,301],[3,0,300.5]]
  tick(match,[20,0]);assert(bike.dead)
  for(let i=0;i<105;i++)tick(match,[0,0])
  assert(!bike.dead&&!bike.hop&&bike.energy>0&&bike.energy<1&&bike.boostCD>13)
@@ -392,7 +408,7 @@ for(const hop of [true,false]){
  const match=game(0,0,{bots:1})
  const [a,b]=match.bikes
  Object.assign(a,{x:0,z:14,v:32,a:0,shield:0,hop})
- b.trail=[[-4,0,61,0],[4,0,60.5,0]]
+ b.trail=[[-4,0,301,0],[4,0,300.5,0]]
  for(let i=0;i<32;i++)tick(match,{0:hop?16:0,1:0})
  assert.equal(!!a.dead,!hop)
 }
@@ -410,7 +426,7 @@ tick(slowed,{0:0})
 assert(slowed.bikes[0].air>0&&!slowed.bikes[0].hop)
 console.log('Short tap during a skipped Zoned tick activates Hop once')
 
-for(const mode of ['timed','survival']){
+for(const mode of ['survival','teams']){
  const match=game(0,0,{mode,bots:1})
  const [rider]=match.bikes
  Object.assign(rider,{x:-80,z:30,a:0})

@@ -3,7 +3,7 @@ import fs from 'node:fs'
 let js=(await build({loader:{".webp":"dataurl"},entryPoints:['game.js'],external:['./studio.mjs'],bundle:true,minify:true,write:false})).outputFiles[0].text
 let html=fs.readFileSync('game.html','utf8')
 let menu=fs.readFileSync('menu.css','utf8')
-for(const image of ['menu','cherrywood']){
+for(const image of ['menu','cherrywood','teams']){
  menu=menu.replace('assets/'+image+'.webp',()=> 'data:image/webp;base64,'+fs.readFileSync('assets/'+image+'.webp').toString('base64'))
 }
 html=html.replace('/*menu*/',()=>menu)

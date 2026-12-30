@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {swatch} from './pigment.js'
-import {maps} from './maps.js'
+import {maps,edge} from './maps.js'
 
 // A small kit of meshes, batched by shape and material for the entire arena.
 export function scenery(root,index,height){
@@ -183,8 +183,8 @@ export function scenery(root,index,height){
  box(0x09122b,s*453,45,0,8,95,910)
  }
  for(let i=0;i<88;i++){
- const pos=(i%22-10.5)*21.5,side=(i<44?-1:1)*(233+rand()*20)
- let x=i%44<22?pos:side,z=i%44<22?side:pos
+ const angle=i*Math.PI*2/88,radius=edge+10+rand()*20
+ const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius
  landmark(x,-2,z,1.3+rand()*2)
  }
  for(let [x,z,w] of gates)gate(x,height(x,z),z,w)

@@ -3,11 +3,11 @@ import {maps,edge,blocked,ground} from '../maps.js'
 import {game,tick} from '../sim.js'
 
 assert.deepEqual(maps.map(m=>m.name),['Cherrywood Japan'])
-assert.equal(edge,225)
+assert.equal(edge,337.5)
 const fresh=game()
-assert.deepEqual([fresh.mode,fresh.time,fresh.bots,fresh.bikes.length],['timed',60,2,3])
+assert.deepEqual([fresh.mode,fresh.time,fresh.bots,fresh.bikes.length],['survival',300,2,3])
 assert.equal(game(9,0,{mode:'rush'}).map,0)
-assert.equal(game(9,0,{mode:'rush'}).mode,'timed')
+assert.equal(game(9,0,{mode:'rush'}).mode,'survival')
 for(let bots=0;bots<=9;bots++){
  const round=game(0,0,{bots})
  for(const b of round.bikes){
@@ -16,7 +16,7 @@ for(let bots=0;bots<=9;bots++){
   for(const other of round.bikes)if(other!==b)assert(Math.hypot(b.x-other.x,b.z-other.z)>=40)
  }
 }
-for(const mode of ['timed','survival']){
+for(const mode of ['teams','survival']){
  const g=game(0,0,{mode,bots:1})
  assert.equal(g.lives,mode==='survival'?5:0)
  Object.assign(g.bikes[0],{v:12,z:0,x:edge-.51,shield:0,a:Math.PI/2})

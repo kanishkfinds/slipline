@@ -79,7 +79,7 @@ export const step=1/60
   let best=[75,155,225,310][lvl]*styleSeek
   let target=null
   if(r<170)for(const q of g.bikes){
-    if(p===q||q.dead||q.out||q.shield>.4)continue
+    if(p===q||g.mode==='teams'&&p.id%2===q.id%2||q.dead||q.out||q.shield>.4)continue
     const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz)
 
     if(d<10||d>=best)continue
@@ -192,13 +192,14 @@ export const step=1/60
    p.hop=p.zoned=false;p.dead=1.6;p.deaths++;p.out=!!g.lives&&p.deaths>=g.lives;p.trail=[];p.boost=false
    if(p.out&&!p.elimOrder)p.elimOrder=++g.elimCount
   }
-  if(g.lives&&g.bikes.filter(p=>!p.out).length<=1)g.time=0
+  if(g.lives&&g.bikes.length>1&&g.bikes.filter(p=>!p.out).length<=1)g.time=0
  }
  export function tick(g,inputs){
   if(g.time<=0)return
   const impacts=[]
   setRoad(g,maps[g.map].world)
   for(const p of g.bikes)if(!p.out)recharge(p,step)
+  g.time=Math.max(0,Math.round(g.time*60)-1)/60
   if(g.slow>0){
    g.slow=Math.max(0,Math.round(g.slow*60)-1)/60
    if(++g.phase%2){
@@ -210,7 +211,6 @@ export const step=1/60
    }
   }
   updatePickups(g)
-  g.time=Math.max(0,g.time-step)
   const lifetime=g.trailLife??trailLife
   for(let p of g.bikes){
    if(p.out)continue
@@ -236,6 +236,8 @@ export const step=1/60
    if(p.dead)continue
    let hit=null
    if(!p.shield&&p.air<1.28)outer:for(let b of g.bikes){
+    // Teammates can cross one another's trails. Own trails still count.
+    if(g.mode==='teams'&&p!==b&&p.id%2===b.id%2)continue
     // The bike body occupies the leading end of its trail.
     if(b!==p&&Math.hypot(b.x-p.x,b.z-p.z)<1.5)continue
     let t=b.trail

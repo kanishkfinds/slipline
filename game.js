@@ -1,11 +1,10 @@
 import {photoMode} from './photo.js'
-import {conditions} from './road.js'
 import {powers,available,PowerLatch} from './powers.js'
 import {platform as portal,track} from './platform.js'
 import {padInput,steering} from './controls.js'
 import {raceRenderer,openStudio,presets} from './engine.js'
 import {cockpit} from './cockpit.js'
-import {trailLife,quickPlay,modes,times,levels,botStyles,formatTime} from './rules.js'
+import {trailLife,modes,teamColors,teamScores} from './rules.js'
 import {openRoom,roomCode} from './rooms.js'
 import {Orbit} from './orbit.js'
 import {follow} from './handling.js'
@@ -310,7 +309,7 @@ function loadBike(b){
  const slot=bikes[b.id],kind=b.kind,detail=b.id===id
  // Keep the local solo rider distinct from bots with similar paint.
  const matching=[5,2,3,9][selectedBike]
- const col=socket||room?colors[b.id]:detail?rides[kind][2]:colors[b.id===matching?0:b.id]
+ const col=g.mode==='teams'?teamColors[b.id%2]:socket||room?colors[b.id]:detail?rides[kind][2]:colors[b.id===matching?0:b.id]
  if(slot.kind===kind&&slot.col===col&&slot.detail===detail&&slot.low===(tier===0&&detail))return
  detach(arena,slot.m)
  detach(arena,slot.far)
@@ -463,91 +462,37 @@ function leave(msg=''){
 }
 $('#home').onclick=$('#toMenu').onclick=()=>leave()
 const prefKey='slipline.prefs.v1'
-const soloRules={...quickPlay}
-const duelRules={...quickPlay,seats:2,bots:0}
-function sanitizeRules(src,dst,maxBots){
- if(!src||typeof src!=='object')return
- if(src.mode&&!Object.hasOwn(modes,src.mode))return
- if(src.mode)dst.mode=src.mode
- if([2,3,4].includes(src.seats))dst.seats=src.seats
- if(Number.isInteger(src.weather)&&conditions[src.weather])dst.weather=src.weather
- if(times.includes(src.minutes))dst.minutes=src.minutes
- if(Number.isInteger(src.bots))dst.bots=Math.min(maxBots,Math.max(0,src.bots))
- if(dst===soloRules&&dst.mode==='survival')dst.bots=Math.max(1,dst.bots)
- if(Number.isInteger(src.level)&&levels[src.level])dst.level=src.level
- if(Number.isInteger(src.botStyle)&&botStyles[src.botStyle])dst.botStyle=src.botStyle
-}
+const soloRules={mode:'survival'}
+const duelRules={mode:'survival'}
 try{
  const saved=JSON.parse(localStorage.getItem(prefKey)||'null')
  if(saved){
   if(Number.isInteger(saved.map))selected=((saved.map%maps.length)+maps.length)%maps.length
   if(Number.isInteger(saved.bike))selectedBike=((saved.bike%rides.length)+rides.length)%rides.length
-  sanitizeRules(saved.solo,soloRules,9)
-  sanitizeRules(saved.duel,duelRules,8)
  }
 }catch{}
 function savePrefs(){
- try{localStorage.setItem(prefKey,JSON.stringify({map:selected,bike:selectedBike,solo:soloRules,duel:duelRules}))}catch{}
+ try{localStorage.setItem(prefKey,JSON.stringify({map:selected,bike:selectedBike}))}catch{}
 }
-const current=()=>online?duelRules:soloRules
 let room=null,countdown=0,lastBoard=''
 const guests=new Map()
-const humanCount=()=>duelRules.seats
+const humanCount=()=>Number($('#seats').value)
 const codeField=$('#room'),lobby=$('#lobby')
-function fill(selector,entries){
- const select=$(selector)
- select.replaceChildren(...entries.map(([value,label])=>new Option(label,value)))
-}
-fill('#rule',Object.entries(modes).map(([value,[label]])=>[value,label]))
-fill('#weather',conditions.map((label,i)=>[i,label]))
-fill('#minutes',times.map(n=>[n,formatTime(n)]))
-fill('#difficulty',levels.map((v,i)=>[i,v]))
-fill('#botStyle',botStyles.map((v,i)=>[i,v]))
 function refresh(){
- const choice=current()
- const joining=online&&codeField.value.length
- const cpuLabel=choice.bots?choice.bots+' CPU · '+levels[choice.level]:'0 CPU'
- $('#mode').textContent=joining?'Host sets the rules':modes[choice.mode][0]+(online?' × '+humanCount():'')+' · '+formatTime(choice.minutes)+' · '+cpuLabel
- $('#mode').disabled=!!joining
+ const joining=online&&!!codeField.value
  $('main').classList.toggle('online',online)
- $('#start strong').innerHTML=online?'Online':'Quick<br> Play'
+ $('#start strong').innerHTML=online?(joining?'Online':modes[duelRules.mode]):'Quick<br> Match'
  $('#start span').textContent=online?joining?'Join room':'Create room':'Play now'
- $('#multiplayer strong').textContent=online?'Quick play':'Multiplayer'
- $('#multiplayer small').textContent=online?'Solo race':'Host or join a room'
- $('#mode').setAttribute('aria-label','Race rules, '+$('#mode').textContent)
- $('#publicRoom').hidden=!online||location.protocol!=='http:'||!!joining
+ $('#publicRoom').hidden=!online||location.protocol!=='http:'||joining
  $('#room').hidden=!online
+ $('#seats').hidden=!online||joining
+ for(const mode of Object.keys(modes)){
+  const tile=$('#'+mode)
+  if(online)tile.setAttribute('aria-pressed',duelRules.mode===mode)
+  else tile.removeAttribute('aria-pressed')
+  tile.disabled=joining
+ }
  $('#solo').setAttribute('aria-pressed',!online);$('#net').setAttribute('aria-pressed',online)
-}
-function describe(){
- const rule=$('#rule').value
- $('#seatRow').hidden=!online
- const humans=online?+$('#seats').value:1
- const min=!online&&rule==='survival'?1:0
- const max=10-humans
- const chosen=Math.min(max,Math.max(min,+$('#bots').value))
- for(const opt of $('#bots').options)opt.disabled=+opt.value<min||+opt.value>max
- $('#bots').value=chosen
- const bots=+$('#bots').value,lvl=+$('#difficulty').value,style=+$('#botStyle').value
- $('#difficulty').disabled=!bots;$('#botStyle').disabled=!bots
- $('#description').textContent=modes[$('#rule').value][1]
- $('#lineup').textContent=online
-  ?humans+' human riders · '+bots+' CPU · Starts when everyone joins.'
-  :(bots?'You + '+bots+' '+levels[lvl]+' ('+botStyles[style]+') CPU riders.':'Practice alone.')
-}
-$('#mode').onclick=()=>{
- const c=current()
- fill('#bots',Array.from({length:online?9:10},(_,i)=>[i,i||'Off']))
- $('#weather').value=c.weather||0
- $('#seats').value=c.seats||2
- $('#rule').value=c.mode;$('#minutes').value=c.minutes
- $('#bots').value=c.bots;$('#difficulty').value=c.level;$('#botStyle').value=c.botStyle
- describe();$('#options').showModal()
-}
-$('#seats').onchange=$('#rule').onchange=$('#bots').onchange=$('#difficulty').onchange=$('#botStyle').onchange=describe
-$('#options form').onsubmit=()=>{
- Object.assign(current(),{weather:+$('#weather').value,seats:+$('#seats').value,mode:$('#rule').value,minutes:+$('#minutes').value,bots:+$('#bots').value,level:+$('#difficulty').value,botStyle:+$('#botStyle').value})
- savePrefs();refresh()
 }
 function parseRoom(raw){
  const m=raw.match(/(?:room=)([A-Z2-9]{7})/i)
@@ -559,7 +504,10 @@ $('#solo').onclick=$('#net').onclick=e=>{
  $('#note').textContent=''
  refresh()
 }
-$('#multiplayer').onclick=()=>$(online?'#solo':'#net').click()
+for(const mode of Object.keys(modes))$('#'+mode).onclick=()=>{
+ if(online){duelRules.mode=mode;refresh()}
+ else startSolo(mode)
+}
 $('#openGarage').onclick=()=>$('#bay').click()
 $('#openSettings').onclick=()=>$('#config').click()
 $('#arena').onclick=()=>$('#arenaInfo').showModal()
@@ -598,7 +546,7 @@ function joinMatch(){
  $('#status').textContent=host?'Creating room':'Joining room'
  $('#pin').textContent=code
  $('#copy').hidden=true
- $('#summary').textContent=host?maps[selected].name+' · '+$('#mode').textContent:'The host chooses the rules.'
+ $('#summary').textContent=host?maps[selected].name+' · '+modes[duelRules.mode]+' · 5 min':'Joining the host’s match.'
  lobby.showModal()
  guests.clear()
  const receive=(data,seat)=>{
@@ -625,10 +573,14 @@ function joinMatch(){
  }
  try{room=openRoom(host,code,receive,status,msg=>leave(msg),host?humanCount():2)}catch{leave('WebRTC unavailable in this browser.')}
 }
-$('#start').onclick=()=>{
+function startSolo(mode){
  unlock()
- if(online)return joinMatch()
+ soloRules.mode=mode
  id=0;players=[0];g=game(selected,0,soloRules);g.bikes[0].kind=selectedBike;begin()
+}
+$('#start').onclick=()=>{
+ if(online){unlock();return joinMatch()}
+ startSolo(Math.random()<.5?'survival':'teams')
 }
 $('#again').onclick=()=>{
  if(!playing||g.time>0)return
@@ -649,7 +601,7 @@ function hostTick(){
 $('#publicRoom').onclick=()=>{
  unlock()
  $('#start').disabled=true;$('#note').textContent='Connecting…'
- socket=new WebSocket('ws://'+location.host+'/?bike='+selectedBike+'&map='+selected+'&survival='+Number(duelRules.mode==='survival'))
+ socket=new WebSocket('ws://'+location.host+'/?bike='+selectedBike+'&map='+selected+'&mode='+duelRules.mode)
  socket.onclose=e=>leave(e.code===4000?'Room full.':'Server unavailable.')
  socket.onmessage=e=>{
  const data=JSON.parse(e.data)
@@ -697,7 +649,7 @@ onkeydown=e=>{
  if(e.code==='KeyP'&&playing&&!e.repeat){settingsPanel.open?settingsPanel.close():pause();return}
  if(settingsPanel.open)return
  if(inspecting&&e.code==='Escape')return $('#backBay').click()
- if($('#options').open||lobby.open||$('#arenaInfo').open)return
+ if(lobby.open||$('#arenaInfo').open)return
  if(e.code==='Escape'&&playing){releaseMouse();return}
  if(playing&&!g.time&&e.code==='Enter'&&!$('#again').disabled){$('#again').click();return}
  if(!playing){
@@ -783,7 +735,7 @@ function startPhoto(){
 }
 $('#photoStart').onclick=startPhoto
 function pause(){
- if(photo.active||settingsPanel.open||room||socket||inspecting||lobby.open||$('#options').open)return
+ if(photo.active||settingsPanel.open||room||socket||inspecting||lobby.open)return
  paused=playing
  $('#photoStart').hidden=!playing||!g.time||!!watched().dead
  if(paused){releaseMouse();localTaps.pending=0;press(2047,false);sound(null);portal('pause')}
@@ -862,11 +814,15 @@ function updateInventory(p){
 }
 function ui(p){
  const seconds=Math.ceil(g.time)
+ const teams=g.mode==='teams'
+ const totals=teams?teamScores(g.bikes):null
+ $('#teamScore').hidden=!teams
+ if(teams){const [blue,red]=totals;$('#blueScore').textContent='BLUE '+blue;$('#redScore').textContent=red+' RED'}
  $('#clock').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
  $('#hud').classList.toggle('slow',g.slow>0)
  updateInventory(p)
  const livesLeft=Math.max(0,g.lives-p.deaths)
- $('#stats').textContent=p.score+' KOs · '+(g.lives?livesLeft+(livesLeft===1?' life':' lives'):(socket?players.length+' online':(room?players.length+' online · ':'')+g.bots+' CPU'))
+ $('#stats').textContent=teams?(p.id%2?'Red':'Blue')+' · '+p.score+' KOs':p.score+' KOs · '+livesLeft+(livesLeft===1?' life':' lives')
  const gear=$('#gear')
  gear.textContent=p.dead?'':((p.manual>0?'M':'G')+(p.gear||1)+' · '+Math.round((p.rev||0)*[11900,13200,9200,10600][p.kind]/100)*100+' RPM'+(p.tc>.2?' · TC':p.wet>.45?' · WET':''))
  $('#tach').style.setProperty('--empty',(100-Math.round((p.rev||0)*100))+'%')
@@ -889,9 +845,13 @@ function ui(p){
  if(!g.time){
  const ranked=rankBikes(g.bikes)
  const best=ranked[0]
- const win=best.id===p.id||(best.score===p.score&&best.deaths===p.deaths&&best.out===p.out)
+ const win=best.id===p.id||(!p.out&&best.score===p.score&&best.deaths===p.deaths)
  const rank=1+ranked.indexOf(p)
- $('#message').innerHTML=(win?'VICTORY':'ROUND OVER')+'<small>Rank '+rank+' / '+ranked.length+'　·　'+p.score+' KOs　·　'+p.deaths+' crashes</small>'
+ if(!teams)$('#message').innerHTML=(win?'VICTORY':'ROUND OVER')+'<small>Rank '+rank+' / '+ranked.length+'　·　'+p.score+' KOs　·　'+p.deaths+' crashes</small>'
+ if(teams){
+  const result=totals[0]===totals[1]?'DRAW':totals[0]>totals[1]?'BLUE WINS':'RED WINS'
+  $('#message').innerHTML=result+'<small>Blue '+totals[0]+' · '+totals[1]+' Red</small>'
+ }
  const rows=ranked.slice(0,4)
  if(!rows.includes(p))rows[3]=p
  const key=rows.map(b=>b.id+':'+b.score+':'+b.deaths).join('|')
@@ -1004,7 +964,7 @@ function render(t){
  const nearest=g.bikes.filter(b=>b!==p&&!b.dead).sort((a,b)=>((a.x-p.x)**2+(a.z-p.z)**2)-((b.x-p.x)**2+(b.z-p.z)**2))
  if(countdown>0&&beep!==Math.ceil(countdown)){beep=Math.ceil(countdown);cue(2)}
  if(!countdown&&beep>0){beep=0;cue(1)}
- sound(p,g.slow,g.time,first,nearest[0],angle,!g.time&&(rankBikes(g.bikes)[0]===me),maps[selected].world)
+ sound(p,g.slow,g.time,first,nearest[0],angle,!g.time&&(g.mode==='teams'?teamScores(g.bikes)[id%2]>teamScores(g.bikes)[1-id%2]:rankBikes(g.bikes)[0]===me),maps[selected].world)
  floorMat.uniforms.rivals.value.forEach((u,i)=>{
  const b=nearest[i]
  if(b)u.set(b.x,b.z,Math.sin(b.a),-Math.cos(b.a))
