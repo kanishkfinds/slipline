@@ -120,7 +120,7 @@ export const pavement=horizon+`
  col*=.21+.79*smoothstep(.0,.53,abs(local.y)+max(0.,abs(local.x)-1.21));
  col*=.5+.5*smoothstep(0.,.36,abs(abs(local.x)-1.)+abs(local.y));
  }else{
- float shade=texture2D(shadowMask,vec2(.5)+pos.xz/${edge*2}.0).a;
+ float shade=texture2D(shadowMask,vec2(.5)+pos.xz/${(edge*2).toFixed(2)}).a;
  col*=mix(vec3(1.),vec3(.55,.65,.73),shade);
  vec2 rel=pos.xz-lamp.xy,dir=lamp.zw;
  float front=dot(dir,rel),side=abs(dot(vec2(-dir.y,dir.x),rel));

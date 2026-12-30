@@ -266,6 +266,19 @@ for(const humans of [1,2,4,8]){
  assert(blue.dead)
  assert.deepEqual(teamScores(match.bikes),[0,1])
 }
+for(const team of [0,1]){
+ const match=game(0,0,{mode:'teams'})
+ const scorer=match.bikes[team],victim=match.bikes[1-team]
+ scorer.score=19
+ match.bikes[team+2].score=20
+ tick(match,[])
+ assert(match.time>0)
+ Object.assign(victim,{x:0,z:.6,a:0,shield:0})
+ scorer.trail=[[-3,0,301],[3,0,300.5]]
+ tick(match,[])
+ assert.equal(teamScores(match.bikes)[team],40)
+ assert.equal(match.time,0)
+}
 assert.equal(levels.length,4)
 assert.equal(botStyles.length,3)
 assert.equal(settings({mode:'survival',minutes:.5,bots:99,level:3,botStyle:2},2).bots,8)
@@ -368,7 +381,7 @@ console.log('Braking distance, loaded turn and full boost speed passed')
 
 for(const mode of Object.keys(modes)){
  const match=game(0,0,{mode,bots:1}),[bike,other]=match.bikes
- Object.assign(bike,{x:-80,z:30,a:0})
+ Object.assign(bike,{x:-105,z:30,a:0,shield:30})
  Object.assign(other,{x:80,z:30,a:0})
  const drive=(n,key=0)=>{for(let i=0;i<n;i++)tick(match,[key,0])}
  assert(match.items.length&&match.items.every(item=>item.type===2))
@@ -429,7 +442,7 @@ console.log('Short tap during a skipped Zoned tick activates Hop once')
 for(const mode of ['survival','teams']){
  const match=game(0,0,{mode,bots:1})
  const [rider]=match.bikes
- Object.assign(rider,{x:-80,z:30,a:0})
+ Object.assign(rider,{x:-105,z:30,a:0,shield:30})
  const drive=(n,keys)=>{for(let i=0;i<n;i++)tick(match,[keys,0])}
  drive(60,4)
  assert(rider.boost&&Math.abs(rider.energy-2/3)<1e-8)

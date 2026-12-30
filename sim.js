@@ -1,5 +1,5 @@
 import {available,powerMask,recharge,carryCooldowns,zonedSeconds} from './powers.js'
-import {settings,trailLife} from './rules.js'
+import {settings,trailLife,teamTarget,teamScores} from './rules.js'
 import {ride,brakeDeceleration,cruiseSpeed} from './handling.js'
 import {conditions,setRoad} from './road.js'
 import {blocked,edge,maps} from './maps.js'
@@ -186,11 +186,19 @@ export const step=1/60
   }
  }
  function applyImpacts(g,impacts){
+  const scores=g.mode==='teams'&&impacts.length?teamScores(g.bikes):null
   for(const [p,hit] of impacts){
    p.reason||=hit===p?'OWN TRAIL':'TRAIL HIT'
-   if(hit!==p)hit.score++
+
    p.hop=p.zoned=false;p.dead=1.6;p.deaths++;p.out=!!g.lives&&p.deaths>=g.lives;p.trail=[];p.boost=false
    if(p.out&&!p.elimOrder)p.elimOrder=++g.elimCount
+   if(hit!==p){
+    hit.score++
+    if(scores&&++scores[hit.id%2]>=teamTarget){
+     g.time=0
+     return
+    }
+   }
   }
   if(g.lives&&g.bikes.length>1&&g.bikes.filter(p=>!p.out).length<=1)g.time=0
  }

@@ -3,7 +3,7 @@ import {maps,edge,blocked,ground} from '../maps.js'
 import {game,tick} from '../sim.js'
 
 assert.deepEqual(maps.map(m=>m.name),['Cherrywood Japan'])
-assert.equal(edge,337.5)
+assert.equal(edge,253.125)
 const fresh=game()
 assert.deepEqual([fresh.mode,fresh.time,fresh.bots,fresh.bikes.length],['survival',300,2,3])
 assert.equal(game(9,0,{mode:'rush'}).map,0)

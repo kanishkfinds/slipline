@@ -1,4 +1,5 @@
 export const modes={survival:'5 Lives',teams:'4v4'}
+export const teamTarget=40
 export const teamColors=['#2474ff','#ff2539']
 export function teamScores(bikes){
  const totals=[0,0]

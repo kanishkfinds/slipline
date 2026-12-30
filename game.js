@@ -4,7 +4,7 @@ import {platform as portal,track} from './platform.js'
 import {padInput,steering} from './controls.js'
 import {raceRenderer,openStudio,presets} from './engine.js'
 import {cockpit} from './cockpit.js'
-import {trailLife,modes,teamColors,teamScores} from './rules.js'
+import {trailLife,modes,teamColors,teamScores,teamTarget} from './rules.js'
 import {openRoom,roomCode} from './rooms.js'
 import {Orbit} from './orbit.js'
 import {follow} from './handling.js'
@@ -817,7 +817,7 @@ function ui(p){
  const teams=g.mode==='teams'
  const totals=teams?teamScores(g.bikes):null
  $('#teamScore').hidden=!teams
- if(teams){const [blue,red]=totals;$('#blueScore').textContent='BLUE '+blue;$('#redScore').textContent=red+' RED'}
+ if(teams){const [blue,red]=totals;$('#blueScore').textContent='BLUE '+blue+'/'+teamTarget;$('#redScore').textContent=red+'/'+teamTarget+' RED'}
  $('#clock').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
  $('#hud').classList.toggle('slow',g.slow>0)
  updateInventory(p)

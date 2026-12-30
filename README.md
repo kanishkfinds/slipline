@@ -52,9 +52,9 @@ For a local WebSocket lobby, run `npm ci && npm start`, open [localhost](http://
 ## Modes
 
 - **5 Lives** gives every rider five lives. The last rider standing wins. After five minutes the most lives wins, with KOs breaking ties.
-- **4v4** pits Blue against Red for five minutes. CPU riders fill empty seats. Cross teammate trails safely, avoid your own and enemy trails, and earn KOs for your team. The highest team score wins. Equal scores are a draw.
+- **4v4** pits Blue against Red for five minutes. CPU riders fill empty seats. Cross teammate trails safely, avoid your own and enemy trails, and earn KOs for your team. The first team to 40 KOs wins immediately. If time runs out, the higher score wins. Equal scores at time are a draw.
 
-The only arena is **Cherrywood Japan**, a circular course 675 m across with blossom groves and a flat meadow.
+The only arena is **Cherrywood Japan**, a circular course 506.25 m across with blossom groves and a flat meadow.
 
 ## Garage
 
