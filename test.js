@@ -20,14 +20,14 @@ assert(!p.dead&&p.shield>0)
 console.log('Boost, jump, collision, scoring and respawn passed')
 if(process.argv.includes('--online')){
  const url='ws://localhost:'+(process.env.PORT||4173)+'/?map=9&room=test'+Date.now()
- let clients=Array.from({length:10},(_,i)=>new WebSocket(url+'&bike='+(3-i%4)))
+ let clients=Array.from({length:8},(_,i)=>new WebSocket(url+'&bike='+(3-i%4)))
  let ids=await Promise.all(clients.map(async (s,i)=>{
  const {id,g}=JSON.parse((await once(s,'message'))[0])
  assert.equal(g.map,0)
  assert.equal(g.bikes[id].kind,3-i%4)
  return id
  }))
- assert.equal(new Set(ids).size,10)
+ assert.equal(new Set(ids).size,8)
  let extra=new WebSocket(url)
  assert.equal((await once(extra,'close'))[0],4000)
  const snapshot=async()=>JSON.parse((await once(clients[1],'message'))[0])
@@ -40,7 +40,7 @@ if(process.argv.includes('--online')){
  await snapshot();await snapshot()
  clients[0].send('4')
  for(let n=0;n<10&&!data.bikes[ids[0]].boost;n++)data=await snapshot()
- assert.equal(data.players.length,10)
+ assert.equal(data.players.length,8)
  assert(data.bikes[ids[0]].boost&&data.bikes[ids[0]].boostCD>0)
  clients[0].send('0')
  for(let n=0;n<10&&data.bikes[ids[0]].boost;n++)data=await snapshot()
@@ -49,7 +49,7 @@ if(process.argv.includes('--online')){
  assert.equal((await snapshot()).bikes[ids[0]].energy,saved)
  ids.forEach((id,i)=>assert.equal(data.bikes[id].kind,3-i%4))
  clients.forEach(s=>s.close())
- console.log('Ten clients, full-room rejection and synchronized boost passed')
+ console.log('Eight clients, full-room rejection and synchronized boost passed')
 }
 import {maps,blocked} from './maps.js'
 for(let i=0;i<maps.length;i++){
@@ -281,7 +281,7 @@ for(const team of [0,1]){
 }
 assert.equal(levels.length,4)
 assert.equal(botStyles.length,3)
-assert.equal(settings({mode:'survival',minutes:.5,bots:99,level:3,botStyle:2},2).bots,8)
+assert.equal(settings({mode:'survival',minutes:.5,bots:99,level:3,botStyle:2},2).bots,6)
 for(let level=0;level<levels.length;level++)for(let botStyle=0;botStyle<botStyles.length;botStyle++){
  const sim=game(0,0,{mode:'survival',minutes:1,bots:3,level,botStyle})
  for(let i=0;i<90;i++)tick(sim,{0:32})
@@ -333,11 +333,12 @@ console.log('Analog steering and seeded full-round replays across all arenas pas
 
 for(const bots of [2,9]){
  const cherry=game(0,0,{mode:'survival',bots})
+ assert.equal(cherry.bikes.length,8)
  cherry.seed=1
  for(let i=0;i<300;i++)tick(cherry,{0:0})
  assert(cherry.time>0,'Cherrywood bots should survive the opening crests')
 }
-console.log('Cherrywood survival opening passed with two and nine CPU riders')
+console.log('5 Lives keeps eight riders even with legacy bot counts')
 
 // A quarter more mass changes response time without changing the speed targets.
 for(const [keys,force] of [[8,-34],[128,-53],[32,20-2.3-.0026*32**2]]){

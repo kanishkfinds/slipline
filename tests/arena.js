@@ -5,11 +5,14 @@ import {game,tick} from '../sim.js'
 assert.deepEqual(maps.map(m=>m.name),['Cherrywood Japan'])
 assert.equal(edge,253.125)
 const fresh=game()
-assert.deepEqual([fresh.mode,fresh.time,fresh.bots,fresh.bikes.length],['survival',300,2,3])
+assert.deepEqual([fresh.mode,fresh.time,fresh.bots,fresh.bikes.length],['survival',300,7,8])
 assert.equal(game(9,0,{mode:'rush'}).map,0)
 assert.equal(game(9,0,{mode:'rush'}).mode,'survival')
-for(let bots=0;bots<=9;bots++){
- const round=game(0,0,{bots})
+for(let humans=1;humans<=8;humans++){
+ const round=game(0,0,{mode:'survival'},humans)
+ assert.equal(round.bikes.length,8)
+ assert.equal(round.bots,8-humans)
+ assert.equal(round.lives,5)
  for(const b of round.bikes){
   assert(Math.hypot(b.x,b.z)<edge)
   assert(!blocked(0,b.x,b.z,3))
@@ -24,7 +27,7 @@ for(const mode of ['teams','survival']){
  assert(!g.bikes[0].dead&&Math.sin(g.bikes[0].a)<0&&g.bikes[0].x<edge)
 }
 function positions(seed){
- const g=game(0,0,{bots:0})
+ const g=game(0,0,{})
  g.seed=seed
  const spots=new Set()
  let peak=0
@@ -48,13 +51,13 @@ assert.notDeepEqual(positions(17),positions(42))
 console.log('Cherrywood defaults, spawn clearance, boundaries and random beacon rotation passed')
 
 for(const [x,z,w] of [...maps[0].blocks,...maps[0].posts]){
- const g=game(0,0,{bots:0}),p=g.bikes[0]
+ const g=game(0,0,{}),p=g.bikes[0]
  Object.assign(p,{x:x-w/2-.51,z,a:Math.PI/2,shield:0})
  tick(g,[0])
  assert(!p.dead&&Math.abs(Math.sin(p.a)+.5)<1e-6&&!blocked(0,p.x,p.z))
 }
 for(const input of [0,8,128]){
- const g=game(0,0,{bots:0}),p=g.bikes[0]
+ const g=game(0,0,{}),p=g.bikes[0]
  assert.equal(p.v,80/3.6)
  for(let i=0;i<300;i++)tick(g,[input])
  assert.equal(p.v,(input?40:80)/3.6)
@@ -68,7 +71,7 @@ for(let x=-edge;x<=edge;x+=5)for(let z=-edge;z<=edge;z+=5){
  assert.equal(ground(0,x,z),0)
 }
 for(const direction of [1,2]){
- const round=game(0,0,{bots:0})
+ const round=game(0,0,{})
  const rider=round.bikes[0]
  Object.assign(rider,{x:0,z:0,a:0,v:160/3.6})
  for(let i=0;i<60;i++)tick(round,[32|direction])
